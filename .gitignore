@@ -1,0 +1,12 @@
+# Build outputs & downloaded caches
+dist/
+.build_cache/
+*.exe
+*.dll
+*.pdb
+
+# User local configs & temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

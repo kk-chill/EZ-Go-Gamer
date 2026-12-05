@@ -1,0 +1,3048 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EZ-Go Gamer</title>
+<script src="https://ezgo.app/hls.min.js"></script>
+<style>
+  :root {
+    --bg-dark: #090b10;
+    --glass: rgba(20, 24, 34, 0.56);
+    --glass-strong: rgba(18, 22, 32, 0.84);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --text-main: #f5f7fa;
+    --text-sub: rgba(240, 244, 252, 0.68);
+    --text-muted: rgba(240, 244, 252, 0.45);
+    --accent: #0070d1;
+    --accent2: #00c2ff;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-dark);
+    color: var(--text-main);
+    font-family: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== Dynamic Full-Bleed Poster Background (Feathered Blurred Edges) ===== */
+  .bg-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: #080a10;
+  }
+
+  /* Bottom-most blurred ambient poster layer for silky blurred outer edges */
+  .bg-blur-layer {
+    position: absolute;
+    inset: -44px;
+    background-size: cover;
+    background-position: center;
+    filter: blur(34px) saturate(1.26) brightness(0.54);
+    opacity: 0;
+    transform: scale(1.12);
+    transition: opacity 0.68s var(--ease), transform 1.2s var(--ease);
+    will-change: opacity, transform;
+  }
+
+  .bg-blur-layer.active {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  /* Crisp full-screen game poster with radial feathered edge dissolve into blurred backdrop */
+  .bg-poster-layer {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center 28%;
+    opacity: 0;
+    transform: scale(1.045);
+    transition: opacity 0.65s var(--ease), transform 1.15s var(--ease);
+    will-change: opacity, transform;
+    -webkit-mask-image: radial-gradient(
+      ellipse 78% 76% at 58% 45%,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.96) 44%,
+      rgba(0, 0, 0, 0.60) 70%,
+      rgba(0, 0, 0, 0.12) 90%,
+      rgba(0, 0, 0, 0) 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 78% 76% at 58% 45%,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.96) 44%,
+      rgba(0, 0, 0, 0.60) 70%,
+      rgba(0, 0, 0, 0.12) 90%,
+      rgba(0, 0, 0, 0) 100%
+    );
+  }
+
+  .bg-poster-layer.active {
+    opacity: 1;
+    transform: scale(1.0);
+  }
+
+  /* Dynamic Steam Trailer Video Layer with identical feathered blurred edge mask */
+  .bg-video-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 35%;
+    opacity: 0;
+    transition: opacity 0.85s var(--ease);
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(
+      ellipse 78% 76% at 58% 45%,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.96) 44%,
+      rgba(0, 0, 0, 0.60) 70%,
+      rgba(0, 0, 0, 0.12) 90%,
+      rgba(0, 0, 0, 0) 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 78% 76% at 58% 45%,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.96) 44%,
+      rgba(0, 0, 0, 0.60) 70%,
+      rgba(0, 0, 0, 0.12) 90%,
+      rgba(0, 0, 0, 0) 100%
+    );
+  }
+
+  .bg-video-layer.playing {
+    opacity: 0.94;
+  }
+
+  .trailer-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 11px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.2s var(--ease);
+  }
+
+  .trailer-pill:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: #fff;
+  }
+
+  .trailer-pill.hidden {
+    display: none;
+  }
+
+  .icon-btn.active-on {
+    background: rgba(0, 168, 255, 0.22);
+    border-color: rgba(56, 189, 248, 0.65);
+    color: #7dd3fc;
+  }
+
+  /* Save Snapshot Manager & Trophy Stats Styles */
+  .save-dir-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 16px;
+  }
+
+  .save-dir-text {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.72);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .snap-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .snap-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .snap-meta {
+    min-width: 0;
+  }
+
+  .snap-note {
+    font-size: 14px;
+    font-weight: 500;
+    color: #fff;
+  }
+
+  .snap-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.55);
+    margin-top: 3px;
+  }
+
+  .stats-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .kpi-box {
+    padding: 16px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .kpi-val {
+    font-size: 24px;
+    font-weight: 500;
+    color: #fff;
+  }
+
+  .kpi-lbl {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.58);
+    margin-top: 4px;
+  }
+
+  .section-hdr {
+    font-size: 15px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.88);
+    margin: 18px 0 12px;
+  }
+
+  .trophy-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .trophy-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 15px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    opacity: 0.52;
+  }
+
+  .trophy-card.unlocked {
+    opacity: 1;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(0, 112, 209, 0.12));
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .trophy-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .tier-bronze { background: linear-gradient(135deg, #92400e, #d97706); }
+  .tier-silver { background: linear-gradient(135deg, #475569, #cbd5e1); }
+  .tier-gold   { background: linear-gradient(135deg, #b45309, #facc15); }
+  .tier-plat   { background: linear-gradient(135deg, #0284c7, #a5f3fc); }
+
+  .chart-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    height: 120px;
+    padding: 14px 16px 8px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .chart-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .chart-bar {
+    width: 100%;
+    max-width: 34px;
+    border-radius: 8px 8px 3px 3px;
+    background: linear-gradient(180deg, #38bdf8, #0070d1);
+    min-height: 4px;
+    transition: height 0.4s var(--ease);
+  }
+
+  .chart-lbl {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.56);
+  }
+
+  .rank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .rank-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .rank-name {
+    width: 170px;
+    font-size: 13px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rank-track {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  .rank-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0070d1, #38bdf8);
+  }
+
+  .rank-time {
+    width: 82px;
+    text-align: right;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.68);
+  }
+
+  .bg-ambient-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.72;
+  }
+
+  .bg-hero-emblem {
+    position: fixed;
+    right: 6vw;
+    top: 14vh;
+    width: min(42vw, 540px);
+    height: min(42vw, 540px);
+    z-index: 2;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.5s var(--ease), transform 0.65s var(--ease);
+  }
+
+  .bg-hero-emblem.hidden {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+
+  .emblem-glow {
+    position: absolute;
+    inset: 8%;
+    border-radius: 50%;
+    filter: blur(72px);
+    opacity: 0.36;
+    background: radial-gradient(circle, var(--accent) 0%, var(--accent2) 55%, transparent 75%);
+    transition: background 0.6s var(--ease);
+  }
+
+  .emblem-ring {
+    position: absolute;
+    inset: 12%;
+    border-radius: 36px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.01));
+    backdrop-filter: blur(18px);
+    box-shadow: 0 36px 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255,255,255,0.12);
+    transform: rotate(-6deg);
+    transition: transform 0.7s var(--ease);
+  }
+
+  .emblem-img {
+    position: relative;
+    z-index: 2;
+    width: 52%;
+    height: 52%;
+    object-fit: contain;
+    filter: drop-shadow(0 28px 42px rgba(0, 0, 0, 0.65));
+    border-radius: 26px;
+    transition: transform 0.55s var(--ease), opacity 0.45s var(--ease);
+  }
+
+  .bg-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 84% 82% at 60% 44%, transparent 38%, rgba(6, 8, 13, 0.56) 82%, rgba(5, 7, 12, 0.88) 100%),
+      linear-gradient(90deg, rgba(6, 8, 13, 0.84) 0%, rgba(6, 8, 13, 0.44) 40%, rgba(6, 8, 13, 0.08) 72%, rgba(6, 8, 13, 0.36) 100%),
+      linear-gradient(180deg, rgba(6, 8, 13, 0.58) 0%, rgba(6, 8, 13, 0.06) 24%, rgba(6, 8, 13, 0.24) 68%, rgba(6, 8, 13, 0.90) 100%);
+  }
+
+  /* ===== Main Foreground Shell ===== */
+  .shell {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 26px 56px 24px 56px;
+  }
+
+  /* ===== Top Header Bar (Matches PS5 Top Bar) ===== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    flex-shrink: 0;
+  }
+
+  .nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 34px;
+    padding-left: 8px;
+  }
+
+  .nav-tab {
+    font-size: 21px;
+    font-weight: 400;
+    letter-spacing: 0.4px;
+    color: rgba(255, 255, 255, 0.46);
+    cursor: pointer;
+    position: relative;
+    padding: 4px 2px;
+    transition: color 0.25s var(--ease), transform 0.25s var(--ease);
+  }
+
+  .nav-tab:hover {
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .nav-tab.active {
+    color: #ffffff;
+    font-weight: 500;
+  }
+
+  .nav-tab.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
+    height: 2px;
+    border-radius: 2px;
+    background: #ffffff;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.75);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.82);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.22s var(--ease);
+    backdrop-filter: blur(8px);
+  }
+
+  .icon-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #fff;
+    transform: translateY(-1px);
+  }
+
+  .icon-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .user-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 12px 4px 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    transition: all 0.22s var(--ease);
+  }
+
+  .user-pill:hover {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .avatar {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0070d1, #00c2ff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(0, 112, 209, 0.45);
+  }
+
+  .avatar::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 2px solid #0e121a;
+  }
+
+  .user-name {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.88);
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .clock {
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: 0.8px;
+    color: rgba(255, 255, 255, 0.92);
+    margin-left: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== PS5 Horizontal Game Tile Row ===== */
+  .carousel-wrap {
+    position: relative;
+    margin-top: 16px;
+    height: 166px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: flex-start;
+    overflow: hidden;
+    padding-top: 10px;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 2%, #000 94%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 2%, #000 94%, transparent 100%);
+  }
+
+  .carousel-track {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 4px 12px 10px 8px;
+    transition: transform 0.42s var(--ease);
+    will-change: transform;
+  }
+
+  .tile-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex-shrink: 0;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .tile {
+    width: 88px;
+    height: 88px;
+    border-radius: 18px;
+    position: relative;
+    overflow: hidden;
+    background: rgba(22, 26, 36, 0.82);
+    border: 2px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+    transition:
+      width 0.34s var(--ease),
+      height 0.34s var(--ease),
+      border-radius 0.34s var(--ease),
+      border-color 0.25s var(--ease),
+      box-shadow 0.34s var(--ease),
+      transform 0.28s var(--ease);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tile-slot:hover .tile {
+    border-color: rgba(255, 255, 255, 0.45);
+    transform: translateY(-2px);
+  }
+
+  .tile-slot.active .tile {
+    width: 124px;
+    height: 124px;
+    border-radius: 22px;
+    border: 2.5px solid rgba(255, 255, 255, 0.96);
+    box-shadow:
+      0 0 0 3px rgba(255, 255, 255, 0.14),
+      0 0 28px rgba(255, 255, 255, 0.28),
+      0 20px 44px rgba(0, 0, 0, 0.72);
+    transform: translateY(-2px);
+  }
+
+  .tile-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .tile-icon {
+    position: relative;
+    z-index: 2;
+    width: 62%;
+    height: 62%;
+    object-fit: contain;
+    border-radius: 12px;
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
+    transition: transform 0.34s var(--ease);
+  }
+
+  .tile-slot.active .tile-icon {
+    transform: scale(1.06);
+  }
+
+  .tile-cover {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 2;
+  }
+
+  .tile-system-svg {
+    width: 40%;
+    height: 40%;
+    color: rgba(255, 255, 255, 0.9);
+    z-index: 2;
+  }
+
+  .tile-badge-fav {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    z-index: 4;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.58);
+    color: #facc15;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .tile-badge-run {
+    position: absolute;
+    bottom: 7px;
+    right: 7px;
+    z-index: 4;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 10px #22c55e;
+  }
+
+  .tile-caption {
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.9);
+    max-width: 132px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+  }
+
+  .tile-slot.active .tile-caption {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ===== Hero Info Area (Middle-Left) ===== */
+  .hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-width: 660px;
+    padding-left: 8px;
+    min-height: 0;
+    transition: opacity 0.26s var(--ease), transform 0.34s var(--ease);
+  }
+
+  .hero.switching {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  .hero-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: rgba(235, 242, 255, 0.72);
+    letter-spacing: 0.3px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .eyebrow-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.45);
+  }
+
+  .hero-title {
+    font-size: clamp(34px, 4.1vw, 52px);
+    font-weight: 300;
+    line-height: 1.12;
+    letter-spacing: -0.4px;
+    color: #ffffff;
+    text-shadow: 0 4px 28px rgba(0, 0, 0, 0.55);
+    margin-bottom: 10px;
+  }
+
+  .hero-subtitle {
+    font-size: 15px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.62);
+    margin-bottom: 10px;
+    letter-spacing: 0.4px;
+  }
+
+  .hero-desc {
+    font-size: 16px;
+    line-height: 1.55;
+    color: rgba(240, 245, 255, 0.8);
+    max-width: 580px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    margin-bottom: 24px;
+  }
+
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn-play {
+    height: 50px;
+    min-width: 176px;
+    padding: 0 32px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.95);
+    background: #ffffff;
+    color: #0b0e16;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 0 26px rgba(255, 255, 255, 0.24), 0 12px 30px rgba(0, 0, 0, 0.45);
+    transition: all 0.22s var(--ease);
+  }
+
+  .btn-play:hover {
+    transform: scale(1.035);
+    box-shadow: 0 0 34px rgba(255, 255, 255, 0.42), 0 14px 36px rgba(0, 0, 0, 0.55);
+  }
+
+  .btn-play:active {
+    transform: scale(0.98);
+  }
+
+  .btn-play.running {
+    background: rgba(22, 163, 74, 0.26);
+    border-color: #4ade80;
+    color: #ffffff;
+    box-shadow: 0 0 24px rgba(74, 222, 128, 0.35);
+  }
+
+  .pulse-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 10px #4ade80;
+    animation: pulse 1.4s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.75); }
+  }
+
+  .btn-pill {
+    height: 50px;
+    padding: 0 22px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+    transition: all 0.22s var(--ease);
+  }
+
+  .btn-pill:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.85);
+    transform: translateY(-1px);
+  }
+
+  .btn-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.09);
+    color: rgba(255, 255, 255, 0.9);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+    transition: all 0.22s var(--ease);
+  }
+
+  .btn-circle:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.85);
+    transform: translateY(-1px);
+  }
+
+  .btn-circle.fav-on {
+    color: #facc15;
+    border-color: rgba(250, 204, 21, 0.55);
+  }
+
+  /* ===== Bottom PS5 Activity Cards Row (Matches Screenshot Bottom Strip) ===== */
+  .cards-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+    padding-left: 8px;
+    flex-shrink: 0;
+  }
+
+  .ps-card {
+    position: relative;
+    height: 132px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgba(20, 25, 36, 0.68);
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(18px);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.26s var(--ease);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+  }
+
+  .ps-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .ps-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(255, 255, 255, 0.88);
+    background: rgba(30, 38, 56, 0.82);
+    box-shadow: 0 0 24px rgba(255, 255, 255, 0.16), 0 18px 36px rgba(0, 0, 0, 0.62);
+  }
+
+  .ps-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ps-card-tag {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: rgba(255, 255, 255, 0.56);
+  }
+
+  .ps-card-play-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: #fff;
+  }
+
+  .ps-card-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ps-card-sub {
+    font-size: 12px;
+    color: rgba(235, 242, 255, 0.62);
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ===== Footer Hint Bar ===== */
+  .footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 14px;
+    padding: 0 8px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.48);
+    flex-shrink: 0;
+  }
+
+  .hints {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .hint-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .kbd {
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.84);
+    font-size: 11px;
+    font-family: inherit;
+  }
+
+  .gamepad-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.16);
+    border: 1px solid rgba(74, 222, 128, 0.4);
+    color: #86efac;
+    font-size: 11px;
+  }
+
+  .gamepad-pill.hidden {
+    display: none;
+  }
+
+  /* ===== Modals (PS5 Frosted Overlay) ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(5, 7, 12, 0.76);
+    backdrop-filter: blur(22px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    animation: fadeIn 0.22s var(--ease);
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal {
+    width: min(860px, 94vw);
+    max-height: 86vh;
+    border-radius: 22px;
+    background: rgba(18, 22, 32, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.78);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .modal-header {
+    padding: 22px 28px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    font-size: 22px;
+    font-weight: 400;
+    color: #fff;
+  }
+
+  .modal-body {
+    padding: 22px 28px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .modal-footer {
+    padding: 16px 28px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  /* Form controls */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group.full {
+    grid-column: 1 / -1;
+  }
+
+  .form-label {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .form-input, .form-textarea, .form-select {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-input:focus, .form-textarea:focus, .form-select:focus {
+    border-color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .form-textarea {
+    resize: vertical;
+    min-height: 76px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-sm {
+    padding: 0 16px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+
+  .btn-sm:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.7);
+  }
+
+  .btn-sm.primary {
+    background: #ffffff;
+    color: #0b0e16;
+    border-color: #ffffff;
+    font-weight: 600;
+  }
+
+  .btn-sm.danger {
+    background: rgba(220, 38, 38, 0.22);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 10px;
+  }
+
+  .toggle-row label {
+    font-size: 14px;
+    color: #fff;
+  }
+
+  .toggle-row small {
+    display: block;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.55);
+    margin-top: 2px;
+  }
+
+  /* Library Grid Modal */
+  .lib-toolbar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .lib-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    gap: 16px;
+  }
+
+  .lib-card {
+    border-radius: 16px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+    transition: all 0.22s var(--ease);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lib-card:hover {
+    transform: translateY(-4px);
+    border-color: #fff;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  }
+
+  .lib-thumb {
+    aspect-ratio: 1 / 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .lib-thumb img.cover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .lib-thumb img.ico {
+    width: 56%;
+    height: 56%;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+  }
+
+  .lib-meta {
+    padding: 10px 12px;
+  }
+
+  .lib-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lib-genre {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.55);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .readme-pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: "Consolas", "Microsoft YaHei UI", monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    color: rgba(240, 245, 255, 0.88);
+    background: rgba(0, 0, 0, 0.32);
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 26px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    z-index: 200;
+    padding: 11px 22px;
+    border-radius: 999px;
+    background: rgba(22, 27, 38, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(16px);
+    color: #fff;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s var(--ease);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.38); }
+</style>
+</head>
+<body>
+  <!-- Dynamic Full-Screen Poster Background (Blurred Outer Edges + Feathered Crisp Poster) -->
+  <div class="bg-stage">
+    <div id="bgBlurA" class="bg-blur-layer active"></div>
+    <div id="bgBlurB" class="bg-blur-layer"></div>
+    <div id="bgPosterA" class="bg-poster-layer active"></div>
+    <div id="bgPosterB" class="bg-poster-layer"></div>
+    <video id="bgVideo" class="bg-video-layer" muted loop playsinline></video>
+  </div>
+  <canvas id="ambientCanvas" class="bg-ambient-canvas"></canvas>
+  <div id="heroEmblem" class="bg-hero-emblem">
+    <div class="emblem-glow"></div>
+    <div class="emblem-ring"></div>
+    <img id="emblemImg" class="emblem-img" alt="" />
+  </div>
+  <div class="bg-vignette"></div>
+
+  <!-- Main PS5 Shell -->
+  <div class="shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <nav class="nav-tabs">
+        <div id="tabGames" class="nav-tab active" onclick="switchTab('game')">游戏</div>
+        <div id="tabMedia" class="nav-tab" onclick="switchTab('media')">媒体与工具</div>
+      </nav>
+
+      <div class="topbar-right">
+        <button id="btnBgmToggle" class="icon-btn" title="氛围背景音乐 (BGM)" onclick="toggleBgmQuick()">
+          <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </button>
+        <button class="icon-btn" title="奖杯与游玩统计" onclick="openStatsModal()">
+          <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        </button>
+        <button class="icon-btn" title="搜索与游戏库 (/)" onclick="openLibraryModal(true)">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+        <button class="icon-btn" title="刷新游戏目录 (F5)" onclick="rescanLibrary()">
+          <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+        <button class="icon-btn" title="启动器设置" onclick="openSettingsModal()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button class="icon-btn" title="切换全屏 / 窗口 (F11)" onclick="bridge('toggleFullscreen')">
+          <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+        <button class="icon-btn" title="退出启动器" onclick="bridge('closeApp')">
+          <svg viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+        </button>
+        <div class="user-pill" onclick="openSettingsModal()" title="玩家档案">
+          <div id="userAvatar" class="avatar">P</div>
+          <span id="userName" class="user-name">Player</span>
+        </div>
+        <div id="clock" class="clock">00:00</div>
+      </div>
+    </header>
+
+    <!-- PS5 Horizontal Tile Carousel -->
+    <section id="carouselWrap" class="carousel-wrap">
+      <div id="carouselTrack" class="carousel-track"></div>
+    </section>
+
+    <!-- Hero Content -->
+    <main id="hero" class="hero">
+      <div id="heroEyebrow" class="hero-eyebrow"></div>
+      <h1 id="heroTitle" class="hero-title">正在加载游戏库...</h1>
+      <div id="heroSubtitle" class="hero-subtitle"></div>
+      <p id="heroDesc" class="hero-desc"></p>
+      <div id="heroActions" class="hero-actions"></div>
+    </main>
+
+    <!-- Bottom 4 Activity Cards -->
+    <section id="cardsRow" class="cards-row"></section>
+
+    <!-- Footer Hint Bar -->
+    <footer class="footer-bar">
+      <div class="hints">
+        <span class="hint-item"><span class="kbd">←</span><span class="kbd">→</span> 切换游戏</span>
+        <span class="hint-item"><span class="kbd">Enter</span> 开始游戏</span>
+        <span class="hint-item"><span class="kbd">Tab</span> 切换分区</span>
+        <span class="hint-item"><span class="kbd">/</span> 搜索游戏库</span>
+        <span class="hint-item"><span class="kbd">F11</span> 全屏切换</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button id="trailerPill" class="trailer-pill hidden" onclick="toggleTrailerMute()">🎬 预告片 · 静音 (M)</button>
+        <span id="gamepadPill" class="gamepad-pill hidden">🎮 手柄已连接</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Library / Search Modal -->
+  <div id="libraryModal" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <div class="modal" style="width:min(980px,94vw)">
+      <div class="modal-header">
+        <h2 class="modal-title">游戏库</h2>
+        <div style="display:flex;gap:10px">
+          <button class="btn-sm primary" onclick="openAddGameModal()">+ 添加本地游戏</button>
+          <button class="btn-sm" onclick="closeModals()">关闭</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="lib-toolbar">
+          <input id="libSearch" class="form-input" placeholder="输入游戏名称、英文名或类型进行筛选..." oninput="renderLibraryGrid()" />
+        </div>
+        <div id="libGrid" class="lib-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit / Add Game Modal -->
+  <div id="editModal" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="editModalTitle" class="modal-title">自定义游戏信息</h2>
+        <button class="btn-sm" onclick="closeModals()">取消</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">游戏名称</label>
+            <input id="edTitle" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">副标题 / 英文名</label>
+            <input id="edSubtitle" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">类型标签</label>
+            <input id="edGenre" class="form-input" placeholder="例如：武侠 RPG · 独立神作" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">所属分区</label>
+            <select id="edCategory" class="form-select">
+              <option value="game" style="background:#141824">游戏</option>
+              <option value="media" style="background:#141824">媒体与工具</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">简介描述</label>
+            <textarea id="edDesc" class="form-textarea"></textarea>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">启动程序 (.exe)</label>
+            <div class="input-row">
+              <input id="edExe" class="form-input" />
+              <button class="btn-sm" onclick="pickInto('edExe','exe')">浏览...</button>
+            </div>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">启动参数（可选）</label>
+            <input id="edArgs" class="form-input" placeholder="例如：-windowed 或留空" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label">自定义瓷贴封面图（可选，留空使用游戏图标）</label>
+            <div class="input-row">
+              <input id="edCover" class="form-input" placeholder="选择本地 PNG / JPG 图片" />
+              <button class="btn-sm" onclick="pickInto('edCover','image')">选择图片</button>
+              <button class="btn-sm" onclick="document.getElementById('edCover').value=''">清除</button>
+            </div>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">自定义全屏背景壁纸（可选）</label>
+            <div class="input-row">
+              <input id="edBg" class="form-input" placeholder="选择本地 16:9 高清壁纸" />
+              <button class="btn-sm" onclick="pickInto('edBg','image')">选择壁纸</button>
+              <button class="btn-sm" onclick="document.getElementById('edBg').value=''">清除</button>
+            </div>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">游戏专属背景音乐 BGM（可选，切到该游戏自动播放）</label>
+            <div class="input-row">
+              <input id="edBgm" class="form-input" placeholder="选择本地 MP3 / WAV / OGG 主题曲" />
+              <button class="btn-sm" onclick="pickInto('edBgm','audio')">选择音乐</button>
+              <button class="btn-sm" onclick="document.getElementById('edBgm').value=''">清除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnDeleteCustom" class="btn-sm danger" style="margin-right:auto;display:none" onclick="deleteEditingGame()">删除此自定义游戏</button>
+        <button class="btn-sm" onclick="closeModals()">取消</button>
+        <button class="btn-sm primary" onclick="saveEditingGame()">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <div class="modal" style="width:min(680px,92vw)">
+      <div class="modal-header">
+        <h2 class="modal-title">启动器设置</h2>
+        <button class="btn-sm" onclick="closeModals()">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom:14px">
+          <label class="form-label">玩家昵称</label>
+          <input id="setUserName" class="form-input" />
+        </div>
+        <div class="form-group" style="margin-bottom:18px">
+          <label class="form-label">游戏库根目录</label>
+          <div class="input-row">
+            <input id="setLibraryDir" class="form-input" />
+            <button class="btn-sm" onclick="pickLibraryDir()">更换目录</button>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <label>主机界面交互音效</label>
+            <small>切换游戏与启动时播放轻柔的主机提示音</small>
+          </div>
+          <input id="setSound" type="checkbox" style="width:18px;height:18px;accent-color:#0070d1" />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <label>主机氛围背景音乐 (BGM)</label>
+            <small>开启主机级柔和氛围音乐；若游戏设置了专属主题曲则自动切换</small>
+          </div>
+          <input id="setBgm" type="checkbox" style="width:18px;height:18px;accent-color:#0070d1" />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <label>停留自动播放游戏预告片视频背景</label>
+            <small>选中游戏停留约 2 秒后，在全屏羽化背景中静音预览官方预告片</small>
+          </div>
+          <input id="setTrailer" type="checkbox" style="width:18px;height:18px;accent-color:#0070d1" />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <label>启动时默认全屏显示</label>
+            <small>无边框沉浸式全屏，随时按 F11 切换窗口</small>
+          </div>
+          <input id="setFullscreen" type="checkbox" style="width:18px;height:18px;accent-color:#0070d1" />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <label>启动游戏后自动最小化启动器</label>
+            <small>释放前台焦点，专注游戏体验</small>
+          </div>
+          <input id="setMinimize" type="checkbox" style="width:18px;height:18px;accent-color:#0070d1" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-sm" onclick="closeModals()">取消</button>
+        <button class="btn-sm primary" onclick="saveSettingsModal()">保存并刷新</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Readme Modal -->
+  <div id="readmeModal" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <div class="modal" style="width:min(760px,92vw)">
+      <div class="modal-header">
+        <h2 id="readmeTitle" class="modal-title">游戏启动说明</h2>
+        <button class="btn-sm" onclick="closeModals()">关闭</button>
+      </div>
+      <div class="modal-body">
+        <pre id="readmeContent" class="readme-pre"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Snapshot Manager Modal -->
+  <div id="savesModal" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <div class="modal" style="width:min(780px,94vw)">
+      <div class="modal-header">
+        <h2 id="savesModalTitle" class="modal-title">存档快照与回档管理</h2>
+        <button class="btn-sm" onclick="closeModals()">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="save-dir-bar">
+          <div style="min-width:0">
+            <div style="font-size:12px;color:rgba(255,255,255,0.52);margin-bottom:2px">当前绑定的存档目录</div>
+            <div id="saveDirDisplay" class="save-dir-text">未检测到存档目录</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-shrink:0">
+            <button class="btn-sm" onclick="openSaveDirExplorer()">打开目录</button>
+            <button class="btn-sm" onclick="bindCurrentSaveDir()">手动指定</button>
+          </div>
+        </div>
+
+        <div class="input-row">
+          <input id="snapNoteInput" class="form-input" placeholder="输入快照备注（例如：打最终 Boss 前、第 3 章分支前）" />
+          <button class="btn-sm primary" onclick="createCurrentSaveSnapshot()">+ 创建存档快照</button>
+        </div>
+
+        <div id="snapList" class="snap-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trophy & Playtime Stats Modal -->
+  <div id="statsModal" class="modal-backdrop" onclick="if(event.target===this) closeModals()">
+    <div class="modal" style="width:min(880px,94vw)">
+      <div class="modal-header">
+        <h2 class="modal-title">🏆 奖杯与游玩统计</h2>
+        <button class="btn-sm" onclick="closeModals()">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div id="statsKpis" class="stats-kpis"></div>
+        <div class="section-hdr">最近 7 天游玩趋势</div>
+        <div id="statsChart" class="chart-bars"></div>
+        <div class="section-hdr">最常游玩游戏排行</div>
+        <div id="statsRank" class="rank-list"></div>
+        <div class="section-hdr">本地成就奖杯墙</div>
+        <div id="statsTrophies" class="trophy-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="customBgmAudio" loop></audio>
+  <div id="toast" class="toast"></div>
+
+<script>
+  // ===== Native C# Bridge =====
+  let _reqSeq = 1;
+  const _pending = new Map();
+
+  function bridge(action, payload = {}) {
+    return new Promise((resolve) => {
+      const reqId = String(_reqSeq++);
+      _pending.set(reqId, resolve);
+      window.chrome.webview.postMessage({ action, reqId, payload });
+    });
+  }
+
+  window.chrome.webview.addEventListener("message", (ev) => {
+    const msg = ev.data;
+    if (!msg) return;
+    if (msg.type === "reply" && _pending.has(msg.reqId)) {
+      const fn = _pending.get(msg.reqId);
+      _pending.delete(msg.reqId);
+      fn(msg.data);
+    } else if (msg.type === "event") {
+      handleHostEvent(msg.name, msg.data);
+    }
+  });
+
+  // ===== PS5 Synthesized Audio (Web Audio API) =====
+  let _audioCtx = null;
+  function getAudio() {
+    if (!state.settings || !state.settings.soundEnabled) return null;
+    if (!_audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) _audioCtx = new Ctx();
+    }
+    if (_audioCtx && _audioCtx.state === "suspended") _audioCtx.resume();
+    return _audioCtx;
+  }
+
+  function playSfx(type) {
+    try {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === "move") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(740, now + 0.045);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      } else if (type === "confirm") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } else if (type === "back") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(480, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.09);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+    } catch {}
+  }
+
+  // ===== App State =====
+  const state = {
+    allGames: [],
+    sessions: [],
+    totalSnapshots: 0,
+    settings: { userName: "Player", soundEnabled: true, bgmEnabled: true, trailerAutoplay: true, libraryDir: "" },
+    tab: "game", // "game" or "media"
+    selectedIdx: 1, // 0 = Explore, 1..N = games, N+1 = Library
+    activeBgLayer: "A",
+    editingGameId: null,
+    savesGameId: null,
+    currentSaveDir: "",
+    isAddingNew: false
+  };
+
+  // ===== Dynamic Trailer Video Engine (HLS.js + Feathered Backdrop) =====
+  let _trailerTimer = null;
+  let _hlsInstance = null;
+  let _trailerPlayingUrl = "";
+
+  function stopTrailer() {
+    clearTimeout(_trailerTimer);
+    _trailerTimer = null;
+    const vid = document.getElementById("bgVideo");
+    const pill = document.getElementById("trailerPill");
+    if (vid) {
+      vid.classList.remove("playing");
+      try { vid.pause(); } catch {}
+    }
+    if (pill) pill.classList.add("hidden");
+    if (_hlsInstance) {
+      try { _hlsInstance.destroy(); } catch {}
+      _hlsInstance = null;
+    }
+    _trailerPlayingUrl = "";
+  }
+
+  function scheduleTrailer(item) {
+    stopTrailer();
+    if (!item || item.kind !== "game" || !item.trailerUrl) return;
+    if (!state.settings || state.settings.trailerAutoplay === false) return;
+    if (isModalOpen() || state.allGames.some(g => g.running)) return;
+
+    const targetUrl = item.trailerUrl;
+    _trailerTimer = setTimeout(() => {
+      if (isModalOpen() || state.allGames.some(g => g.running)) return;
+      const cur = getCurrentItem();
+      if (!cur || cur.id !== item.id) return;
+      startTrailerStream(targetUrl);
+    }, 1800);
+  }
+
+  function startTrailerStream(url) {
+    const vid = document.getElementById("bgVideo");
+    const pill = document.getElementById("trailerPill");
+    if (!vid || !url) return;
+
+    _trailerPlayingUrl = url;
+    vid.muted = true;
+    updateTrailerPill();
+
+    const onCanPlay = () => {
+      vid.play().then(() => {
+        vid.classList.add("playing");
+        if (pill) pill.classList.remove("hidden");
+      }).catch(() => {});
+    };
+
+    if (url.includes(".m3u8") && window.Hls && Hls.isSupported()) {
+      _hlsInstance = new Hls({ maxBufferLength: 12, startLevel: -1 });
+      _hlsInstance.loadSource(url);
+      _hlsInstance.attachMedia(vid);
+      _hlsInstance.on(Hls.Events.MANIFEST_PARSED, onCanPlay);
+      _hlsInstance.on(Hls.Events.ERROR, (ev, data) => {
+        if (data && data.fatal) stopTrailer();
+      });
+    } else {
+      vid.src = url;
+      vid.oncanplay = onCanPlay;
+    }
+  }
+
+  function toggleTrailerMute() {
+    const vid = document.getElementById("bgVideo");
+    if (!vid || !_trailerPlayingUrl) return;
+    vid.muted = !vid.muted;
+    updateTrailerPill();
+    syncBgmForCurrent();
+  }
+
+  function updateTrailerPill() {
+    const vid = document.getElementById("bgVideo");
+    const pill = document.getElementById("trailerPill");
+    if (!pill || !vid) return;
+    pill.textContent = vid.muted ? "🎬 预告片 · 已静音 (M)" : "🔊 预告片 · 声音开启 (M)";
+  }
+
+  // ===== PS5 Ambient BGM & Per-Game Custom BGM =====
+  let _bgmCtx = null;
+  let _bgmMaster = null;
+  let _bgmOscs = [];
+  let _ambientActive = false;
+  let _currentCustomBgm = "";
+
+  function ensureAmbientPad() {
+    if (_ambientActive) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!_bgmCtx) _bgmCtx = new Ctx();
+      if (_bgmCtx.state === "suspended") _bgmCtx.resume();
+
+      const master = _bgmCtx.createGain();
+      master.gain.setValueAtTime(0.0001, _bgmCtx.currentTime);
+      master.gain.linearRampToValueAtTime(0.032, _bgmCtx.currentTime + 2.2);
+
+      const filter = _bgmCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(420, _bgmCtx.currentTime);
+
+      // Gentle slow LFO breathing on filter (signature PS5 airy pad feel)
+      const lfo = _bgmCtx.createOscillator();
+      const lfoGain = _bgmCtx.createGain();
+      lfo.frequency.setValueAtTime(0.08, _bgmCtx.currentTime);
+      lfoGain.gain.setValueAtTime(160, _bgmCtx.currentTime);
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start();
+
+      filter.connect(master);
+      master.connect(_bgmCtx.destination);
+
+      // Warm Cmaj9 / Am9 harmonic voices
+      const freqs = [130.81, 196.00, 246.94, 293.66];
+      _bgmOscs = freqs.map((f, idx) => {
+        const osc = _bgmCtx.createOscillator();
+        osc.type = idx % 2 === 0 ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(f, _bgmCtx.currentTime);
+        const g = _bgmCtx.createGain();
+        g.gain.setValueAtTime(idx === 0 ? 0.35 : 0.18, _bgmCtx.currentTime);
+        osc.connect(g);
+        g.connect(filter);
+        osc.start();
+        return osc;
+      });
+      _bgmOscs.push(lfo);
+      _bgmMaster = master;
+      _ambientActive = true;
+    } catch {}
+  }
+
+  function stopAmbientPad() {
+    if (!_ambientActive) return;
+    try {
+      if (_bgmMaster && _bgmCtx) {
+        _bgmMaster.gain.cancelScheduledValues(_bgmCtx.currentTime);
+        _bgmMaster.gain.linearRampToValueAtTime(0.0001, _bgmCtx.currentTime + 0.45);
+      }
+      const oscs = _bgmOscs.slice();
+      setTimeout(() => {
+        oscs.forEach(o => { try { o.stop(); } catch {} });
+      }, 500);
+    } catch {}
+    _bgmOscs = [];
+    _ambientActive = false;
+  }
+
+  function syncBgmForCurrent() {
+    const btn = document.getElementById("btnBgmToggle");
+    const enabled = !!(state.settings && state.settings.bgmEnabled);
+    if (btn) btn.classList.toggle("active-on", enabled);
+
+    const vid = document.getElementById("bgVideo");
+    const trailerAudible = !!(vid && _trailerPlayingUrl && !vid.muted);
+    const anyRunning = state.allGames.some(g => g.running);
+    const audioEl = document.getElementById("customBgmAudio");
+
+    if (!enabled || trailerAudible || anyRunning) {
+      stopAmbientPad();
+      if (audioEl) { try { audioEl.pause(); } catch {} }
+      return;
+    }
+
+    const item = getCurrentItem();
+    const customUrl = (item && item.bgmUrl) ? item.bgmUrl : "";
+    if (customUrl && audioEl) {
+      stopAmbientPad();
+      if (_currentCustomBgm !== customUrl) {
+        _currentCustomBgm = customUrl;
+        audioEl.src = customUrl;
+      }
+      audioEl.volume = 0.28;
+      audioEl.play().catch(() => {});
+    } else {
+      if (audioEl) { try { audioEl.pause(); } catch {} }
+      _currentCustomBgm = "";
+      ensureAmbientPad();
+    }
+  }
+
+  async function toggleBgmQuick() {
+    const next = !(state.settings && state.settings.bgmEnabled);
+    state.settings.bgmEnabled = next;
+    syncBgmForCurrent();
+    showToast(next ? "已开启 主机氛围背景音乐" : "已关闭背景音乐");
+    await bridge("saveSettings", { bgmEnabled: next });
+  }
+
+  // Unlock Web Audio on first user gesture so BGM starts smoothly
+  let _userInteracted = false;
+  function onFirstGesture() {
+    if (_userInteracted) return;
+    _userInteracted = true;
+    syncBgmForCurrent();
+  }
+  document.addEventListener("pointerdown", onFirstGesture, { once: true });
+  document.addEventListener("keydown", onFirstGesture, { once: true });
+
+  function getVisibleItems() {
+    const filtered = state.allGames.filter(g => {
+      if (g.hidden && !state.settings.showHidden) return false;
+      return state.tab === "game" ? g.category !== "media" : g.category === "media";
+    });
+
+    const items = [];
+    items.push({
+      kind: "explore",
+      id: "__explore__",
+      title: state.tab === "game" ? "探索" : "工具概览",
+      subtitle: "EZ-Go Gamer 主机风格本地游戏中心",
+      genre: "本地游戏库",
+      description: `已自动扫描目录 ${state.settings.libraryDir || ""}，共收录 ${state.allGames.filter(x => x.category !== "media").length} 款 PC 游戏。使用方向键或手柄切换瓷贴，按 Enter 立即畅玩。`,
+      accentColor: "#0070d1",
+      accentColor2: "#00c2ff"
+    });
+
+    for (const g of filtered) {
+      items.push({ kind: "game", ...g });
+    }
+
+    items.push({
+      kind: "library",
+      id: "__library__",
+      title: "游戏库",
+      subtitle: "查看全部已安装游戏与自定义添加",
+      genre: `共 ${state.allGames.length} 项`,
+      description: "浏览完整游戏网格、按关键词快速搜索，或手动添加电脑中任意位置的 PC 游戏与启动程序。",
+      accentColor: "#334155",
+      accentColor2: "#60a5fa"
+    });
+
+    return items;
+  }
+
+  // ===== Rendering =====
+  function renderAll(keepSelectionId = null) {
+    document.getElementById("userName").textContent = state.settings.userName || "Player";
+    document.getElementById("userAvatar").textContent = (state.settings.userName || "P").charAt(0).toUpperCase();
+    document.getElementById("tabGames").classList.toggle("active", state.tab === "game");
+    document.getElementById("tabMedia").classList.toggle("active", state.tab === "media");
+
+    const items = getVisibleItems();
+    if (keepSelectionId) {
+      const found = items.findIndex(i => i.id === keepSelectionId);
+      if (found >= 0) state.selectedIdx = found;
+    }
+    if (state.selectedIdx >= items.length) state.selectedIdx = Math.max(0, items.length - 1);
+    if (items.length > 2 && state.selectedIdx === 0 && !keepSelectionId) {
+      // On initial load, land on first game if available
+      state.selectedIdx = 1;
+    }
+
+    renderCarousel(items);
+    renderSelection(items[state.selectedIdx], false);
+  }
+
+  function renderCarousel(items) {
+    const track = document.getElementById("carouselTrack");
+    track.innerHTML = "";
+
+    items.forEach((item, idx) => {
+      const slot = document.createElement("div");
+      slot.className = "tile-slot" + (idx === state.selectedIdx ? " active" : "");
+      slot.onclick = () => {
+        if (state.selectedIdx === idx) {
+          activateCurrentItem();
+        } else {
+          selectIndex(idx);
+        }
+      };
+
+      const tile = document.createElement("div");
+      tile.className = "tile";
+
+      if (item.kind === "explore") {
+        tile.style.background = "linear-gradient(145deg, #1b2234, #0d111a)";
+        tile.innerHTML = `
+          <svg class="tile-system-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+            <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+            <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+            <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+          </svg>`;
+      } else if (item.kind === "library") {
+        tile.style.background = "linear-gradient(145deg, #1f2636, #111520)";
+        tile.innerHTML = `
+          <svg class="tile-system-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>`;
+      } else {
+        const bgDiv = document.createElement("div");
+        bgDiv.className = "tile-bg";
+        bgDiv.style.background = `linear-gradient(140deg, ${item.accentColor || "#1b4dff"}dd, ${item.accentColor2 || "#0f172a"}aa 65%, #0c1018 100%)`;
+        tile.appendChild(bgDiv);
+
+        if (item.coverUrl) {
+          const img = document.createElement("img");
+          img.className = "tile-cover";
+          img.src = item.coverUrl;
+          img.alt = item.title;
+          tile.appendChild(img);
+        } else if (item.iconUrl) {
+          const img = document.createElement("img");
+          img.className = "tile-icon";
+          img.src = item.iconUrl;
+          img.alt = item.title;
+          tile.appendChild(img);
+        } else {
+          const mono = document.createElement("div");
+          mono.style.cssText = "position:relative;z-index:2;font-size:30px;font-weight:600;color:#fff;text-shadow:0 4px 12px rgba(0,0,0,0.5)";
+          mono.textContent = (item.title || "G").charAt(0).toUpperCase();
+          tile.appendChild(mono);
+        }
+
+        if (item.favorite) {
+          const fav = document.createElement("div");
+          fav.className = "tile-badge-fav";
+          fav.textContent = "★";
+          tile.appendChild(fav);
+        }
+        if (item.running) {
+          const run = document.createElement("div");
+          run.className = "tile-badge-run";
+          tile.appendChild(run);
+        }
+      }
+
+      const cap = document.createElement("div");
+      cap.className = "tile-caption";
+      cap.textContent = item.title;
+
+      slot.appendChild(tile);
+      slot.appendChild(cap);
+      track.appendChild(slot);
+    });
+
+    scrollCarouselToSelected();
+  }
+
+  function scrollCarouselToSelected() {
+    const wrap = document.getElementById("carouselWrap");
+    const track = document.getElementById("carouselTrack");
+    const activeSlot = track.children[state.selectedIdx];
+    if (!activeSlot) return;
+
+    // Keep selected tile comfortably near the left-third like PS5
+    const targetLeft = Math.max(0, activeSlot.offsetLeft - 110);
+    const maxScroll = Math.max(0, track.scrollWidth - wrap.clientWidth + 40);
+    const clamped = Math.min(targetLeft, maxScroll);
+    track.style.transform = `translateX(${-clamped}px)`;
+  }
+
+  function selectIndex(idx) {
+    const items = getVisibleItems();
+    if (idx < 0 || idx >= items.length || idx === state.selectedIdx) return;
+
+    const track = document.getElementById("carouselTrack");
+    if (track.children[state.selectedIdx]) track.children[state.selectedIdx].classList.remove("active");
+    state.selectedIdx = idx;
+    if (track.children[state.selectedIdx]) track.children[state.selectedIdx].classList.add("active");
+
+    playSfx("move");
+    scrollCarouselToSelected();
+    renderSelection(items[idx], true);
+  }
+
+  function renderSelection(item, animate) {
+    if (!item) return;
+
+    document.documentElement.style.setProperty("--accent", item.accentColor || "#0070d1");
+    document.documentElement.style.setProperty("--accent2", item.accentColor2 || "#00c2ff");
+
+    // Cross-fade full-screen poster background (blurred outer edge base + feathered crisp poster)
+    const nextKey = state.activeBgLayer === "A" ? "B" : "A";
+    const prevKey = state.activeBgLayer === "A" ? "A" : "B";
+    const nextBlur = document.getElementById("bgBlur" + nextKey);
+    const prevBlur = document.getElementById("bgBlur" + prevKey);
+    const nextPoster = document.getElementById("bgPoster" + nextKey);
+    const prevPoster = document.getElementById("bgPoster" + prevKey);
+
+    const emblem = document.getElementById("heroEmblem");
+    const emblemImg = document.getElementById("emblemImg");
+
+    const posterSrc = item.bgUrl || item.coverUrl || "";
+    if (posterSrc) {
+      const cssImg = `url("${posterSrc}")`;
+      nextBlur.style.backgroundImage = cssImg;
+      nextPoster.style.backgroundImage = cssImg;
+      emblem.classList.add("hidden");
+    } else {
+      const c1 = item.accentColor || "#0070d1";
+      const c2 = item.accentColor2 || "#00c2ff";
+      const grad =
+        `radial-gradient(circle at 74% 34%, ${c1}77 0%, transparent 50%),` +
+        `radial-gradient(circle at 58% 76%, ${c2}55 0%, transparent 46%),` +
+        `linear-gradient(125deg, #0a0e18 0%, #152033 52%, #090d16 100%)`;
+      nextBlur.style.backgroundImage = grad;
+      nextPoster.style.backgroundImage = grad;
+
+      if (item.iconUrl) {
+        emblemImg.src = item.iconUrl;
+        emblem.classList.remove("hidden");
+      } else {
+        emblem.classList.add("hidden");
+      }
+    }
+
+    nextBlur.classList.add("active");
+    prevBlur.classList.remove("active");
+    nextPoster.classList.add("active");
+    prevPoster.classList.remove("active");
+    state.activeBgLayer = nextKey;
+
+    scheduleTrailer(item);
+    if (_userInteracted) syncBgmForCurrent();
+
+    // Update Hero content with smooth transition
+    const hero = document.getElementById("hero");
+    const applyHero = () => {
+      const eyebrow = document.getElementById("heroEyebrow");
+      const title = document.getElementById("heroTitle");
+      const subtitle = document.getElementById("heroSubtitle");
+      const desc = document.getElementById("heroDesc");
+      const actions = document.getElementById("heroActions");
+
+      if (item.kind === "game") {
+        const parts = [item.genre || "PC 游戏"];
+        if (item.versionTag) parts.push(item.versionTag);
+        if (item.playSeconds > 0) parts.push("累计游玩 " + formatDuration(item.playSeconds));
+        else if (item.launchCount > 0) parts.push("已启动 " + item.launchCount + " 次");
+        else parts.push("已准备就绪");
+
+        eyebrow.innerHTML = parts.map(escapeHtml).join('<span class="eyebrow-dot"></span>');
+        title.textContent = item.title;
+        subtitle.textContent = item.subtitle && item.subtitle !== item.title ? item.subtitle : "";
+        desc.textContent = item.description || "";
+
+        actions.innerHTML = "";
+        const playBtn = document.createElement("button");
+        playBtn.className = "btn-play" + (item.running ? " running" : "");
+        playBtn.innerHTML = item.running
+          ? `<span class="pulse-dot"></span>正在运行`
+          : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>开始游戏`;
+        playBtn.onclick = () => launchSelectedGame(item);
+        actions.appendChild(playBtn);
+
+        // Secondary launch options (e.g. 联机版 / 修改器)
+        if (item.extraActions && item.extraActions.length > 0) {
+          item.extraActions.slice(0, 2).forEach(act => {
+            const btn = document.createElement("button");
+            btn.className = "btn-pill";
+            btn.textContent = act.label;
+            btn.onclick = () => launchExtraAction(item, act);
+            actions.appendChild(btn);
+          });
+        }
+
+        // Favorite button
+        const favBtn = document.createElement("button");
+        favBtn.className = "btn-circle" + (item.favorite ? " fav-on" : "");
+        favBtn.title = item.favorite ? "取消收藏" : "收藏置顶";
+        favBtn.innerHTML = item.favorite ? "★" : "☆";
+        favBtn.style.fontSize = "20px";
+        favBtn.onclick = () => toggleFavorite(item);
+        actions.appendChild(favBtn);
+
+        // Open Folder
+        const dirBtn = document.createElement("button");
+        dirBtn.className = "btn-circle";
+        dirBtn.title = "打开游戏文件夹";
+        dirBtn.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`;
+        dirBtn.onclick = () => bridge("openFolder", { folderPath: item.folderPath });
+        actions.appendChild(dirBtn);
+
+        // Edit / Customize
+        const editBtn = document.createElement("button");
+        editBtn.className = "btn-circle";
+        editBtn.title = "编辑信息 / 更换封面与壁纸";
+        editBtn.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>`;
+        editBtn.onclick = () => openEditModal(item);
+        actions.appendChild(editBtn);
+
+        renderGameCards(item);
+      } else if (item.kind === "explore") {
+        eyebrow.innerHTML = `EZ-Go Gamer 桌面游戏启动器<span class="eyebrow-dot"></span>本地目录实时同步`;
+        title.textContent = item.title;
+        subtitle.textContent = item.subtitle;
+        desc.textContent = item.description;
+        actions.innerHTML = `
+          <button class="btn-play" onclick="openLibraryModal(false)">浏览全部游戏</button>
+          <button class="btn-pill" onclick="openAddGameModal()">+ 添加自定义游戏</button>
+          <button class="btn-pill" onclick="rescanLibrary()">刷新扫描目录</button>
+        `;
+        renderExploreCards();
+      } else {
+        eyebrow.innerHTML = `全部已安装项目<span class="eyebrow-dot"></span>${escapeHtml(item.genre)}`;
+        title.textContent = item.title;
+        subtitle.textContent = item.subtitle;
+        desc.textContent = item.description;
+        actions.innerHTML = `
+          <button class="btn-play" onclick="openLibraryModal(false)">打开游戏库</button>
+          <button class="btn-pill" onclick="openAddGameModal()">+ 添加本地游戏</button>
+        `;
+        renderExploreCards();
+      }
+    };
+
+    if (animate) {
+      hero.classList.add("switching");
+      setTimeout(() => {
+        applyHero();
+        hero.classList.remove("switching");
+      }, 120);
+    } else {
+      applyHero();
+    }
+  }
+
+  function renderGameCards(item) {
+    const row = document.getElementById("cardsRow");
+    const exeName = item.exePath ? item.exePath.split("\\").pop() : "未配置";
+    const lastPlayedText = item.lastPlayed ? `上次游玩：${item.lastPlayed}` : "尚未游玩 · 点击立即启动";
+    const extraCount = (item.extraActions || []).length;
+
+    row.innerHTML = `
+      <div class="ps-card" onclick="activateCurrentItem()">
+        <div class="ps-card-top">
+          <span class="ps-card-tag">启动程序</span>
+          <span class="ps-card-play-badge">▶</span>
+        </div>
+        <div>
+          <div class="ps-card-title">${escapeHtml(exeName)}</div>
+          <div class="ps-card-sub">${escapeHtml(lastPlayedText)}</div>
+        </div>
+      </div>
+
+      <div class="ps-card" onclick="openGameReadme()">
+        <div class="ps-card-top">
+          <span class="ps-card-tag">启动说明</span>
+          <span class="ps-card-play-badge">📄</span>
+        </div>
+        <div>
+          <div class="ps-card-title">${item.readmePath ? "查看游戏启动说明" : "本地安装目录"}</div>
+          <div class="ps-card-sub">${escapeHtml(item.readmePreview || item.folderName || "")}</div>
+        </div>
+      </div>
+
+      <div class="ps-card" onclick="openSavesModal()">
+        <div class="ps-card-top">
+          <span class="ps-card-tag">存档保护与回档</span>
+          <span class="ps-card-play-badge">💾</span>
+        </div>
+        <div>
+          <div class="ps-card-title">存档快照管理</div>
+          <div class="ps-card-sub">${item.saveDir ? "已自动识别存档目录 · 一键备份/回档" : "点击手动绑定存档目录并创建快照"}</div>
+        </div>
+      </div>
+
+      <div class="ps-card" onclick="openCurrentFolder()">
+        <div class="ps-card-top">
+          <span class="ps-card-tag">${extraCount > 0 ? "附加工具与目录" : "游戏文件目录"}</span>
+          <span class="ps-card-play-badge">📁</span>
+        </div>
+        <div>
+          <div class="ps-card-title">打开所在文件夹</div>
+          <div class="ps-card-sub">${escapeHtml(item.folderPath || "")}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderExploreCards() {
+    const row = document.getElementById("cardsRow");
+    const gamesCount = state.allGames.filter(g => g.category !== "media").length;
+    const totalSec = state.allGames.reduce((acc, g) => acc + (g.playSeconds || 0), 0);
+    const favCount = state.allGames.filter(g => g.favorite).length;
+
+    row.innerHTML = `
+      <div class="ps-card" onclick="openLibraryModal(false)">
+        <div class="ps-card-top"><span class="ps-card-tag">本地游戏库</span><span class="ps-card-play-badge">🎮</span></div>
+        <div>
+          <div class="ps-card-title">已收录 ${gamesCount} 款游戏</div>
+          <div class="ps-card-sub">点击打开网格视图快速检索</div>
+        </div>
+      </div>
+      <div class="ps-card" onclick="openAddGameModal()">
+        <div class="ps-card-top"><span class="ps-card-tag">扩展游戏库</span><span class="ps-card-play-badge">+</span></div>
+        <div>
+          <div class="ps-card-title">添加电脑中的任意游戏</div>
+          <div class="ps-card-sub">支持自定义 EXE、封面和全屏壁纸</div>
+        </div>
+      </div>
+      <div class="ps-card" onclick="openStatsModal()">
+        <div class="ps-card-top"><span class="ps-card-tag">奖杯与游玩统计</span><span class="ps-card-play-badge">🏆</span></div>
+        <div>
+          <div class="ps-card-title">收藏 ${favCount} 款 · ${formatDuration(totalSec)}</div>
+          <div class="ps-card-sub">查看 7 天趋势、排行榜与本地奖杯墙</div>
+        </div>
+      </div>
+      <div class="ps-card" onclick="openSettingsModal()">
+        <div class="ps-card-top"><span class="ps-card-tag">系统设置</span><span class="ps-card-play-badge">⚙</span></div>
+        <div>
+          <div class="ps-card-title">自定义目录与主机体验</div>
+          <div class="ps-card-sub">${escapeHtml(state.settings.libraryDir || "")}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ===== Actions =====
+  function getCurrentItem() {
+    return getVisibleItems()[state.selectedIdx];
+  }
+
+  function activateCurrentItem() {
+    const item = getCurrentItem();
+    if (!item) return;
+    if (item.kind === "game") {
+      launchSelectedGame(item);
+    } else {
+      playSfx("confirm");
+      openLibraryModal(false);
+    }
+  }
+
+  async function launchSelectedGame(item) {
+    playSfx("confirm");
+    showToast(`正在启动 ${item.title}...`);
+    const res = await bridge("launchGame", { id: item.id });
+    if (res && !res.ok && res.error) {
+      showToast(res.error);
+    }
+  }
+
+  async function launchExtraAction(item, act) {
+    playSfx("confirm");
+    showToast(`正在执行：${act.label}`);
+    const res = await bridge("launchPath", { id: item.id, path: act.path });
+    if (res && !res.ok && res.error) {
+      showToast(res.error);
+    }
+  }
+
+  async function toggleFavorite(item) {
+    playSfx("confirm");
+    const newState = await bridge("saveGameMeta", { id: item.id, favorite: !item.favorite });
+    applyHostState(newState, item.id);
+    showToast(!item.favorite ? "已收藏并置顶" : "已取消收藏");
+  }
+
+  function openCurrentFolder() {
+    const item = getCurrentItem();
+    if (item && item.folderPath) {
+      playSfx("confirm");
+      bridge("openFolder", { folderPath: item.folderPath });
+    }
+  }
+
+  function openCurrentEdit() {
+    const item = getCurrentItem();
+    if (item && item.kind === "game") openEditModal(item);
+  }
+
+  async function openGameReadme() {
+    const item = getCurrentItem();
+    if (!item || item.kind !== "game") return;
+    playSfx("confirm");
+    if (!item.readmePath) {
+      bridge("openFolder", { folderPath: item.folderPath });
+      return;
+    }
+    const res = await bridge("readReadme", { readmePath: item.readmePath });
+    document.getElementById("readmeTitle").textContent = `${item.title} — 启动说明`;
+    document.getElementById("readmeContent").textContent = (res && res.content) ? res.content : "文档为空。";
+    document.getElementById("readmeModal").classList.add("open");
+  }
+
+  function switchTab(tab) {
+    if (state.tab === tab) return;
+    playSfx("move");
+    state.tab = tab;
+    state.selectedIdx = 1;
+    renderAll();
+  }
+
+  async function rescanLibrary() {
+    playSfx("confirm");
+    showToast("正在重新扫描游戏目录...");
+    const cur = getCurrentItem();
+    const data = await bridge("rescan");
+    applyHostState(data, cur ? cur.id : null);
+    showToast(`扫描完成，共发现 ${state.allGames.length} 个项目`);
+  }
+
+  // ===== Modals =====
+  function closeModals() {
+    playSfx("back");
+    document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
+    scheduleTrailer(getCurrentItem());
+  }
+
+  function isModalOpen() {
+    return !!document.querySelector(".modal-backdrop.open");
+  }
+
+  function openLibraryModal(focusSearch) {
+    closeModalsQuiet();
+    document.getElementById("libSearch").value = "";
+    renderLibraryGrid();
+    document.getElementById("libraryModal").classList.add("open");
+    if (focusSearch) setTimeout(() => document.getElementById("libSearch").focus(), 60);
+  }
+
+  function closeModalsQuiet() {
+    document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
+  }
+
+  function renderLibraryGrid() {
+    const q = (document.getElementById("libSearch").value || "").trim().toLowerCase();
+    const grid = document.getElementById("libGrid");
+    grid.innerHTML = "";
+
+    const list = state.allGames.filter(g => {
+      if (g.hidden && !state.settings.showHidden) return false;
+      if (!q) return true;
+      return (g.title || "").toLowerCase().includes(q) ||
+             (g.subtitle || "").toLowerCase().includes(q) ||
+             (g.genre || "").toLowerCase().includes(q) ||
+             (g.folderName || "").toLowerCase().includes(q);
+    });
+
+    list.forEach(g => {
+      const card = document.createElement("div");
+      card.className = "lib-card";
+      card.onclick = () => {
+        closeModalsQuiet();
+        state.tab = g.category === "media" ? "media" : "game";
+        renderAll(g.id);
+        playSfx("confirm");
+      };
+
+      const thumbBg = `linear-gradient(140deg, ${g.accentColor || "#1b4dff"}dd, ${g.accentColor2 || "#0f172a"}aa)`;
+      const mediaHtml = g.coverUrl
+        ? `<img class="cover" src="${g.coverUrl}" alt="">`
+        : (g.iconUrl ? `<img class="ico" src="${g.iconUrl}" alt="">` : `<div style="font-size:32px;font-weight:600;color:#fff">${escapeHtml((g.title || "G").charAt(0))}</div>`);
+
+      card.innerHTML = `
+        <div class="lib-thumb" style="background:${thumbBg}">${mediaHtml}</div>
+        <div class="lib-meta">
+          <div class="lib-name">${escapeHtml(g.title)}</div>
+          <div class="lib-genre">${escapeHtml(g.genre || "PC 游戏")}</div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function openEditModal(item) {
+    closeModalsQuiet();
+    state.isAddingNew = false;
+    state.editingGameId = item.id;
+    document.getElementById("editModalTitle").textContent = `自定义：${item.title}`;
+    document.getElementById("edTitle").value = item.title || "";
+    document.getElementById("edSubtitle").value = item.subtitle || "";
+    document.getElementById("edGenre").value = item.genre || "";
+    document.getElementById("edCategory").value = item.category || "game";
+    document.getElementById("edDesc").value = item.description || "";
+    document.getElementById("edExe").value = item.exePath || "";
+    document.getElementById("edArgs").value = item.launchArgs || "";
+    document.getElementById("edCover").value = item.coverPath || "";
+    document.getElementById("edBg").value = item.bgPath || "";
+    document.getElementById("edBgm").value = item.bgmPath || "";
+    document.getElementById("btnDeleteCustom").style.display = item.isCustom ? "inline-flex" : "none";
+    stopTrailer();
+    document.getElementById("editModal").classList.add("open");
+  }
+
+  function openAddGameModal() {
+    closeModalsQuiet();
+    state.isAddingNew = true;
+    state.editingGameId = null;
+    document.getElementById("editModalTitle").textContent = "添加自定义本地游戏";
+    document.getElementById("edTitle").value = "";
+    document.getElementById("edSubtitle").value = "";
+    document.getElementById("edGenre").value = "Windows PC 游戏";
+    document.getElementById("edCategory").value = "game";
+    document.getElementById("edDesc").value = "";
+    document.getElementById("edExe").value = "";
+    document.getElementById("edArgs").value = "";
+    document.getElementById("edCover").value = "";
+    document.getElementById("edBg").value = "";
+    document.getElementById("edBgm").value = "";
+    document.getElementById("btnDeleteCustom").style.display = "none";
+    stopTrailer();
+    document.getElementById("editModal").classList.add("open");
+  }
+
+  async function pickInto(inputId, kind) {
+    const res = await bridge("pickFile", { kind });
+    if (res && res.ok && res.path) {
+      document.getElementById(inputId).value = res.path;
+      if (inputId === "edExe" && !document.getElementById("edTitle").value.trim()) {
+        const base = res.path.split("\\").pop().replace(/\.[^.]+$/, "");
+        document.getElementById("edTitle").value = base;
+      }
+    }
+  }
+
+  async function saveEditingGame() {
+    const payload = {
+      id: state.editingGameId,
+      title: document.getElementById("edTitle").value.trim(),
+      subtitle: document.getElementById("edSubtitle").value.trim(),
+      genre: document.getElementById("edGenre").value.trim(),
+      category: document.getElementById("edCategory").value,
+      description: document.getElementById("edDesc").value.trim(),
+      exePath: document.getElementById("edExe").value.trim(),
+      launchArgs: document.getElementById("edArgs").value.trim(),
+      coverPath: document.getElementById("edCover").value.trim(),
+      bgPath: document.getElementById("edBg").value.trim(),
+      bgmPath: document.getElementById("edBgm").value.trim()
+    };
+
+    if (state.isAddingNew) {
+      const res = await bridge("addCustomGame", payload);
+      if (res && res.ok) {
+        closeModalsQuiet();
+        state.tab = payload.category === "media" ? "media" : "game";
+        applyHostState(res.state, res.id);
+        showToast("已添加到游戏库");
+      } else {
+        showToast((res && res.error) || "请先选择有效的启动程序");
+      }
+    } else {
+      const newState = await bridge("saveGameMeta", payload);
+      closeModalsQuiet();
+      applyHostState(newState, payload.id);
+      showToast("已保存游戏设置");
+    }
+  }
+
+  async function deleteEditingGame() {
+    if (!state.editingGameId) return;
+    const newState = await bridge("deleteCustomGame", { id: state.editingGameId });
+    closeModalsQuiet();
+    applyHostState(newState);
+    showToast("已移除自定义游戏");
+  }
+
+  function openSettingsModal() {
+    closeModalsQuiet();
+    stopTrailer();
+    document.getElementById("setUserName").value = state.settings.userName || "";
+    document.getElementById("setLibraryDir").value = state.settings.libraryDir || "";
+    document.getElementById("setSound").checked = !!state.settings.soundEnabled;
+    document.getElementById("setBgm").checked = state.settings.bgmEnabled !== false;
+    document.getElementById("setTrailer").checked = state.settings.trailerAutoplay !== false;
+    document.getElementById("setFullscreen").checked = !!state.settings.startFullscreen;
+    document.getElementById("setMinimize").checked = !!state.settings.minimizeOnLaunch;
+    document.getElementById("settingsModal").classList.add("open");
+  }
+
+  async function pickLibraryDir() {
+    const res = await bridge("pickFolder");
+    if (res && res.ok && res.path) {
+      document.getElementById("setLibraryDir").value = res.path;
+    }
+  }
+
+  async function saveSettingsModal() {
+    const payload = {
+      userName: document.getElementById("setUserName").value.trim() || "Player",
+      libraryDir: document.getElementById("setLibraryDir").value.trim(),
+      soundEnabled: document.getElementById("setSound").checked,
+      bgmEnabled: document.getElementById("setBgm").checked,
+      trailerAutoplay: document.getElementById("setTrailer").checked,
+      startFullscreen: document.getElementById("setFullscreen").checked,
+      minimizeOnLaunch: document.getElementById("setMinimize").checked
+    };
+    const newState = await bridge("saveSettings", payload);
+    closeModalsQuiet();
+    applyHostState(newState);
+    syncBgmForCurrent();
+    showToast("设置已保存");
+  }
+
+  // ===== Save Snapshot Manager Modal =====
+  async function openSavesModal() {
+    const item = getCurrentItem();
+    if (!item || item.kind !== "game") return;
+    playSfx("confirm");
+    stopTrailer();
+    closeModalsQuiet();
+    state.savesGameId = item.id;
+    document.getElementById("savesModalTitle").textContent = `${item.title} — 存档快照管理`;
+    document.getElementById("snapNoteInput").value = "";
+    const res = await bridge("listSaves", { id: item.id });
+    renderSavesModalData(res);
+    document.getElementById("savesModal").classList.add("open");
+  }
+
+  function renderSavesModalData(res) {
+    state.currentSaveDir = (res && res.saveDir) ? res.saveDir : "";
+    const dirEl = document.getElementById("saveDirDisplay");
+    dirEl.textContent = state.currentSaveDir
+      ? (state.currentSaveDir + (res.saveDirExists ? "" : "（目录尚未生成，启动一次游戏后即可备份）"))
+      : "未自动检测到存档目录 — 请点击右侧「手动指定」";
+
+    const listEl = document.getElementById("snapList");
+    const snaps = (res && res.snapshots) ? res.snapshots : [];
+    if (snaps.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center;padding:28px;color:rgba(255,255,255,0.45);font-size:13px">暂无存档快照，点击上方按钮即可一键创建本地加密压缩备份</div>`;
+      return;
+    }
+
+    listEl.innerHTML = "";
+    snaps.forEach(s => {
+      const row = document.createElement("div");
+      row.className = "snap-item";
+      row.innerHTML = `
+        <div class="snap-meta">
+          <div class="snap-note">${escapeHtml(s.note || "手动快照")}</div>
+          <div class="snap-sub">${escapeHtml(s.createdAt)} · ${escapeHtml(s.sizeLabel)}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0">
+          <button class="btn-sm primary" onclick="restoreSaveSnap('${escapeHtml(s.id)}')">一键回档</button>
+          <button class="btn-sm danger" onclick="deleteSaveSnap('${escapeHtml(s.id)}')">删除</button>
+        </div>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
+  function openSaveDirExplorer() {
+    if (!state.currentSaveDir) {
+      showToast("请先手动指定存档目录");
+      return;
+    }
+    bridge("openFolder", { folderPath: state.currentSaveDir });
+  }
+
+  async function bindCurrentSaveDir() {
+    if (!state.savesGameId) return;
+    const res = await bridge("bindSaveDir", { id: state.savesGameId });
+    if (res && res.ok) {
+      renderSavesModalData(res);
+      if (res.state) applyHostState(res.state, state.savesGameId);
+      showToast("已绑定存档目录");
+    }
+  }
+
+  async function createCurrentSaveSnapshot() {
+    if (!state.savesGameId) return;
+    const note = document.getElementById("snapNoteInput").value.trim();
+    const res = await bridge("createSaveSnapshot", { id: state.savesGameId, note });
+    if (res && res.ok) {
+      document.getElementById("snapNoteInput").value = "";
+      state.totalSnapshots = res.totalSnapshots || state.totalSnapshots + 1;
+      renderSavesModalData({ saveDir: state.currentSaveDir, saveDirExists: true, snapshots: res.snapshots });
+      playSfx("confirm");
+      showToast("存档快照已创建");
+    } else {
+      showToast((res && res.error) || "创建快照失败");
+    }
+  }
+
+  async function restoreSaveSnap(snapshotId) {
+    if (!state.savesGameId) return;
+    const res = await bridge("restoreSaveSnapshot", { id: state.savesGameId, snapshotId });
+    if (res && res.ok) {
+      state.totalSnapshots = res.totalSnapshots || state.totalSnapshots;
+      renderSavesModalData({ saveDir: state.currentSaveDir, saveDirExists: true, snapshots: res.snapshots });
+      playSfx("confirm");
+      showToast("回档成功！（已自动备份回档前存档）");
+    } else {
+      showToast((res && res.error) || "回档失败");
+    }
+  }
+
+  async function deleteSaveSnap(snapshotId) {
+    if (!state.savesGameId) return;
+    const res = await bridge("deleteSaveSnapshot", { id: state.savesGameId, snapshotId });
+    if (res && res.ok) {
+      state.totalSnapshots = res.totalSnapshots || 0;
+      renderSavesModalData({ saveDir: state.currentSaveDir, saveDirExists: true, snapshots: res.snapshots });
+      showToast("快照已删除");
+    }
+  }
+
+  // ===== Trophy & Playtime Stats Dashboard =====
+  function openStatsModal() {
+    playSfx("confirm");
+    stopTrailer();
+    closeModalsQuiet();
+    renderStatsDashboard();
+    document.getElementById("statsModal").classList.add("open");
+  }
+
+  function renderStatsDashboard() {
+    const games = state.allGames.filter(g => g.category !== "media");
+    const totalSec = games.reduce((a, g) => a + (g.playSeconds || 0), 0);
+    const totalLaunches = games.reduce((a, g) => a + (g.launchCount || 0), 0);
+    const playedGames = games.filter(g => (g.launchCount || 0) > 0).length;
+    const favCount = games.filter(g => g.favorite).length;
+    const customArtCount = games.filter(g => g.coverPath || g.bgPath || g.bgmPath).length;
+    const snapCount = state.totalSnapshots || 0;
+
+    // Define PS5-style local trophies
+    const trophies = [
+      { tier: "bronze", icon: "🥉", name: "初次启程", desc: "通过启动器首次运行任意一款游戏", ok: totalLaunches >= 1 },
+      { tier: "bronze", icon: "🥉", name: "游戏收藏家", desc: "游戏库中收录至少 10 款本地游戏", ok: games.length >= 10 },
+      { tier: "bronze", icon: "🥉", name: "未雨绸缪", desc: "为游戏创建至少 1 份本地存档快照", ok: snapCount >= 1 },
+      { tier: "silver", icon: "🥈", name: "心头所好", desc: "收藏置顶至少 1 款最爱的游戏", ok: favCount >= 1 },
+      { tier: "silver", icon: "🥈", name: "多面玩家", desc: "体验过至少 3 款不同的本地游戏", ok: playedGames >= 3 },
+      { tier: "silver", icon: "🥈", name: "个性定制师", desc: "为游戏自定义封面、壁纸或专属 BGM", ok: customArtCount >= 1 },
+      { tier: "gold",   icon: "🥇", name: "沉浸时光", desc: "累计游玩时长达到 1 小时以上", ok: totalSec >= 3600 },
+      { tier: "plat",   icon: "🏆", name: "白金全能玩家", desc: "解锁上述全部 7 项本地主机奖杯", ok: false }
+    ];
+    trophies[7].ok = trophies.slice(0, 7).every(t => t.ok);
+    const unlockedCount = trophies.filter(t => t.ok).length;
+
+    document.getElementById("statsKpis").innerHTML = `
+      <div class="kpi-box"><div class="kpi-val">${formatDuration(totalSec)}</div><div class="kpi-lbl">累计游玩时长</div></div>
+      <div class="kpi-box"><div class="kpi-val">${totalLaunches} 次</div><div class="kpi-lbl">累计启动次数</div></div>
+      <div class="kpi-box"><div class="kpi-val">${snapCount} 份</div><div class="kpi-lbl">存档快照备份</div></div>
+      <div class="kpi-box"><div class="kpi-val">${unlockedCount} / ${trophies.length}</div><div class="kpi-lbl">已解锁奖杯</div></div>
+    `;
+
+    // Last 7 days bar chart
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const label = `${d.getMonth() + 1}/${d.getDate()}`;
+      const sec = (state.sessions || []).filter(s => s.date === key).reduce((a, s) => a + (s.seconds || 0), 0);
+      days.push({ label, sec });
+    }
+    const maxSec = Math.max(60, ...days.map(d => d.sec));
+    document.getElementById("statsChart").innerHTML = days.map(d => {
+      const pct = Math.max(5, Math.round((d.sec / maxSec) * 100));
+      return `
+        <div class="chart-col" title="${d.label}: ${formatDuration(d.sec)}">
+          <div class="chart-bar" style="height:${d.sec > 0 ? pct : 4}%"></div>
+          <div class="chart-lbl">${d.label}</div>
+        </div>
+      `;
+    }).join("");
+
+    // Top games ranking
+    const ranked = games.slice().sort((a, b) => (b.playSeconds || 0) - (a.playSeconds || 0) || (b.launchCount || 0) - (a.launchCount || 0)).slice(0, 5);
+    const topMax = Math.max(1, ranked[0] ? (ranked[0].playSeconds || ranked[0].launchCount || 1) : 1);
+    document.getElementById("statsRank").innerHTML = ranked.map(g => {
+      const val = g.playSeconds > 0 ? g.playSeconds : (g.launchCount || 0);
+      const pct = g.playSeconds > 0 ? Math.max(8, Math.round((g.playSeconds / topMax) * 100)) : (g.launchCount > 0 ? 12 : 2);
+      const timeStr = g.playSeconds > 0 ? formatDuration(g.playSeconds) : (g.launchCount > 0 ? `${g.launchCount} 次启动` : "未游玩");
+      return `
+        <div class="rank-row">
+          <div class="rank-name">${escapeHtml(g.title)}</div>
+          <div class="rank-track"><div class="rank-fill" style="width:${pct}%"></div></div>
+          <div class="rank-time">${escapeHtml(timeStr)}</div>
+        </div>
+      `;
+    }).join("");
+
+    // Trophies
+    document.getElementById("statsTrophies").innerHTML = trophies.map(t => `
+      <div class="trophy-card ${t.ok ? "unlocked" : ""}">
+        <div class="trophy-icon tier-${t.tier}">${t.icon}</div>
+        <div>
+          <div style="font-size:14px;font-weight:500;color:#fff">${escapeHtml(t.name)} ${t.ok ? "✓" : ""}</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.58);margin-top:3px">${escapeHtml(t.desc)}</div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // ===== Host Events =====
+  function applyHostState(data, keepId = null) {
+    if (!data) return;
+    state.allGames = data.games || [];
+    state.sessions = data.sessions || state.sessions || [];
+    if (typeof data.totalSnapshots === "number") state.totalSnapshots = data.totalSnapshots;
+    state.settings = data.settings || state.settings;
+    renderAll(keepId);
+    const btn = document.getElementById("btnBgmToggle");
+    if (btn) btn.classList.toggle("active-on", !!(state.settings && state.settings.bgmEnabled));
+  }
+
+  function handleHostEvent(name, data) {
+    if (name === "gameStatus" && data) {
+      const g = state.allGames.find(x => x.id === data.id);
+      if (g) {
+        g.running = !!data.running;
+        g.launchCount = data.launchCount;
+        g.lastPlayed = data.lastPlayed;
+        g.playSeconds = data.playSeconds;
+        if (g.running) stopTrailer();
+        syncBgmForCurrent();
+        const cur = getCurrentItem();
+        renderCarousel(getVisibleItems());
+        if (cur && cur.id === g.id) renderSelection({ kind: "game", ...g }, false);
+      }
+    } else if (name === "stateUpdated" && data) {
+      const cur = getCurrentItem();
+      applyHostState(data, cur ? cur.id : null);
+    } else if (name === "toast" && data) {
+      showToast(data.message);
+    }
+  }
+
+  // ===== Keyboard & Wheel Navigation =====
+  document.addEventListener("keydown", (e) => {
+    const tag = (document.activeElement && document.activeElement.tagName) || "";
+    const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+    if (e.key === "Escape") {
+      if (isModalOpen()) {
+        closeModals();
+        e.preventDefault();
+      }
+      return;
+    }
+
+    if (typing || isModalOpen()) return;
+
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+      selectIndex(state.selectedIdx + 1);
+      e.preventDefault();
+    } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+      selectIndex(state.selectedIdx - 1);
+      e.preventDefault();
+    } else if (e.key === "Enter" || e.key === " ") {
+      activateCurrentItem();
+      e.preventDefault();
+    } else if (e.key === "Tab") {
+      switchTab(state.tab === "game" ? "media" : "game");
+      e.preventDefault();
+    } else if (e.key === "/" || (e.ctrlKey && e.key.toLowerCase() === "f")) {
+      openLibraryModal(true);
+      e.preventDefault();
+    } else if (e.key === "m" || e.key === "M") {
+      toggleTrailerMute();
+      e.preventDefault();
+    } else if (e.key === "F5") {
+      rescanLibrary();
+      e.preventDefault();
+    }
+  });
+
+  document.addEventListener("wheel", (e) => {
+    if (isModalOpen()) return;
+    if (Math.abs(e.deltaY) > 10 || Math.abs(e.deltaX) > 10) {
+      const dir = (e.deltaY + e.deltaX) > 0 ? 1 : -1;
+      selectIndex(state.selectedIdx + dir);
+    }
+  }, { passive: true });
+
+  // ===== Gamepad (Xbox / DualSense) Support =====
+  let _gpLastMove = 0;
+  let _gpPrevBtns = [];
+
+  function pollGamepad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pad = Array.from(pads).find(p => p && p.connected);
+    const pill = document.getElementById("gamepadPill");
+
+    if (pad) {
+      pill.classList.remove("hidden");
+      const now = performance.now();
+      const ax = pad.axes[0] || 0;
+      const dLeft = pad.buttons[14] && pad.buttons[14].pressed;
+      const dRight = pad.buttons[15] && pad.buttons[15].pressed;
+
+      if (!isModalOpen() && now - _gpLastMove > 180) {
+        if (ax > 0.55 || dRight) {
+          selectIndex(state.selectedIdx + 1);
+          _gpLastMove = now;
+        } else if (ax < -0.55 || dLeft) {
+          selectIndex(state.selectedIdx - 1);
+          _gpLastMove = now;
+        }
+      }
+
+      const pressedNow = (i) => pad.buttons[i] && pad.buttons[i].pressed && !_gpPrevBtns[i];
+      if (pressedNow(0)) { // A / Cross
+        if (!isModalOpen()) activateCurrentItem();
+      } else if (pressedNow(1)) { // B / Circle
+        if (isModalOpen()) closeModals();
+      } else if (pressedNow(4)) { // L1
+        if (!isModalOpen()) switchTab("game");
+      } else if (pressedNow(5)) { // R1
+        if (!isModalOpen()) switchTab("media");
+      } else if (pressedNow(3)) { // Y / Triangle
+        if (!isModalOpen()) openLibraryModal(true);
+      } else if (pressedNow(9)) { // Options / Start
+        if (!isModalOpen()) openSettingsModal();
+      }
+
+      _gpPrevBtns = pad.buttons.map(b => b.pressed);
+    } else {
+      pill.classList.add("hidden");
+    }
+    requestAnimationFrame(pollGamepad);
+  }
+
+  // ===== Subtle PS5 Ambient Particles Canvas =====
+  function startAmbientParticles() {
+    const canvas = document.getElementById("ambientCanvas");
+    const ctx = canvas.getContext("2d");
+    let w = 0, h = 0;
+    const dots = Array.from({ length: 46 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.9 + Math.random() * 2.1,
+      vx: (Math.random() - 0.5) * 0.00018,
+      vy: -0.00008 - Math.random() * 0.00018,
+      a: 0.12 + Math.random() * 0.34
+    }));
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function frame() {
+      ctx.clearRect(0, 0, w, h);
+      for (const d of dots) {
+        d.x += d.vx;
+        d.y += d.vy;
+        if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); }
+        if (d.x < -0.05) d.x = 1.05;
+        if (d.x > 1.05) d.x = -0.05;
+        ctx.beginPath();
+        ctx.arc(d.x * w, d.y * h, d.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 244, 214, ${d.a})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ===== Utilities =====
+  function updateClock() {
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    document.getElementById("clock").textContent = `${hh}:${mm}`;
+  }
+
+  function formatDuration(sec) {
+    if (!sec || sec < 60) return "不到 1 分钟";
+    const mins = Math.floor(sec / 60);
+    if (mins < 60) return `${mins} 分钟`;
+    return `${(mins / 60).toFixed(1)} 小时`;
+  }
+
+  let _toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  // ===== Init =====
+  (async function init() {
+    updateClock();
+    setInterval(updateClock, 10000);
+    startAmbientParticles();
+    requestAnimationFrame(pollGamepad);
+    window.addEventListener("resize", scrollCarouselToSelected);
+
+    const data = await bridge("getState");
+    applyHostState(data);
+  })();
+</script>
+</body>
+</html>
+

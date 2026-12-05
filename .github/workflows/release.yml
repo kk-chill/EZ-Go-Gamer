@@ -1,0 +1,34 @@
+name: Build & Release EZ-Go Gamer
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build single-file EZ-Go-Gamer.exe
+        shell: pwsh
+        run: ./scripts/build.ps1
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EZ-Go-Gamer-win-x64
+          path: dist/EZ-Go-Gamer.exe
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/EZ-Go-Gamer.exe
+          generate_release_notes: true
