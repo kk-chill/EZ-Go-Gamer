@@ -1,2 +1,105 @@
-# EZ-Go-Gamer
+<p align="center">
+  <img src="assets/icon.png" width="128" height="128" alt="EZ-Go Gamer Icon" />
+</p>
 
+<h1 align="center">EZ-Go Gamer</h1>
+
+<p align="center">
+  <strong>一款极致轻巧的 Windows 主机风格单文件本地游戏启动器 (~1.5 MB)</strong><br />
+  <em>A lightweight, single-file (~1.5 MB) console-style local PC game launcher for Windows.</em>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square&logo=windows" alt="Windows" />
+  <img src="https://img.shields.io/badge/Size-~1.5%20MB%20Single%20EXE-22c55e?style=flat-square" alt="Single EXE" />
+  <img src="https://img.shields.io/badge/Tech-C%23%20%2B%20WebView2-512BD4?style=flat-square" alt="C# + WebView2" />
+  <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="MIT License" />
+</p>
+
+---
+
+## ✨ 核心特性 / Highlights
+
+- **极致轻巧单文件（~1.5 MB）**：基于原生 C# (.NET Framework) 与 Windows 内置 Edge WebView2 引擎，无需打包庞大的 Electron 运行时，零安装、放入游戏文件夹即可秒开。
+- **主机级沉浸主页 UI**：
+  - 横向圆角游戏瓷贴栏，选中自动放大与柔光描边。
+  - **全屏最底层高清海报 + 四周边缘柔光虚化**，切换游戏平滑交叉淡入淡出。
+  - **动态官方预告片视频背景**：自动读取目录 `steam_appid.txt` 或按游戏名匹配 Steam 公开元数据，选中停留约 1.8 秒后在全屏羽化背景中静音预览官方预告片（按 `M` 开关声音）。
+- **键鼠 + 手柄全适配**：支持键盘方向键、鼠标滚轮以及 Xbox / 通用手柄直连操作。
+- **本地存档快照与一键回档**：自动识别常见本地存档目录（`PortableData` / `Saves` / `AppData\LocalLow` / `Local` / `Roaming`），支持自定义备注一键压缩备份、一键回档（回档前自动保护性备份防坏档）。
+- **游玩统计与本地奖杯墙**：自动记录游玩时长、启动次数、最近 7 天趋势图、最常玩排行与 8 枚本地成就奖杯。
+- **主机氛围背景音乐（BGM）**：内置柔和的 Web Audio 主机环境音景，并支持为每款游戏单独设置本地 `.mp3 / .wav / .ogg` 主题曲。
+- **高度可定制**：支持手动修改游戏名称/启动项/启动参数、更换本地高清封面与壁纸、收藏置顶、添加电脑任意位置的自定义游戏。
+
+---
+
+## 🚀 快速使用 / Quick Start
+
+1. 前往 **[Releases](https://github.com/kk-chill/EZ-Go-Gamer/releases)** 页面下载最新版的 `EZ-Go-Gamer.exe`。
+2. 将 `EZ-Go-Gamer.exe` 放进你的本地游戏总目录中（或在设置里指定任意游戏库根目录）。
+3. 双击运行即可自动扫描全部子文件夹中的游戏、提取高清图标与海报！
+
+> **系统要求**：Windows 10 / 11 (64-bit)，系统自带 Microsoft Edge WebView2 Runtime（Win11 默认已预装）。
+
+---
+
+## 🎮 快捷键与手柄操作 / Controls
+
+| 操作 | 键盘 | 手柄 |
+| --- | --- | --- |
+| 切换游戏瓷贴 | `←` / `→` 或 `A` / `D` 或 滚轮 | 十字键 / 左摇杆 |
+| 启动当前游戏 | `Enter` 或 `Space` | `A` / 确认键 |
+| 切换「游戏 / 媒体与工具」分区 | `Tab` | `LB` / `RB` |
+| 搜索游戏库 | `/` 或 `Ctrl + F` | `Y` |
+| 开关预告片声音 | `M` | — |
+| 刷新扫描目录 | `F5` | — |
+| 全屏 / 窗口切换 | `F11` | — |
+| 关闭弹窗 | `Esc` | `B` / 返回键 |
+
+---
+
+## 🛠️ 从源码编译 / Build from Source
+
+无需安装 Visual Studio 或额外的 .NET SDK，直接使用 Windows 自带工具一行命令即可编译出单文件 `.exe`：
+
+```powershell
+git clone https://github.com/kk-chill/EZ-Go-Gamer.git
+cd EZ-Go-Gamer
+powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
+```
+
+编译产物位于 `dist\EZ-Go-Gamer.exe`。
+
+---
+
+## 📁 项目结构 / Project Structure
+
+```text
+EZ-Go-Gamer/
+├── assets/
+│   ├── icon.png             # README 展示图标
+│   └── app.ico              # Windows 多分辨率程序图标
+├── scripts/
+│   └── build.ps1            # 一键拉取依赖并编译单文件 EXE
+├── src/
+│   ├── Program.cs           # 单文件运行时引导与 DPI 适配
+│   ├── LauncherForm.cs      # WinForms + WebView2 宿主与 JS 桥接
+│   ├── GameScanner.cs       # 智能游戏目录扫描与配置持久化
+│   ├── PosterFetcher.cs     # Steam 公开元数据海报与预告片缓存
+│   ├── SaveManager.cs       # 本地存档检测、快照打包与回档管理
+│   ├── IconExtractor.cs     # Windows Shell 高清 Jumbo 图标提取
+│   └── ui.html              # 主机风格前端界面（CSS/JS/WebAudio）
+├── .github/workflows/
+│   └── release.yml          # GitHub Actions 自动编译与发版
+├── LICENSE                  # MIT 开源协议
+└── README.md
+```
+
+---
+
+## 📄 开源协议与免责声明 / License & Disclaimer
+
+本项目基于 **[MIT License](LICENSE)** 开源。
+
+- 本项目为个人独立开发的本地 PC 游戏启动器工具，不包含、亦不分发任何受版权保护的游戏文件、海报图片或商业素材。
+- 界面布局仅为主机大屏交互风格的通用设计实现，与 Sony Interactive Entertainment、Valve Corporation 或任何游戏发行商无官方关联。
