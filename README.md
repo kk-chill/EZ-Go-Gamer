@@ -5,13 +5,13 @@
 <h1 align="center">EZ-Go Gamer</h1>
 
 <p align="center">
-  <strong>一款极致轻巧的 Windows 主机风格单文件本地游戏启动器 (~1.5 MB)</strong><br />
-  <em>A lightweight, single-file (~1.5 MB) console-style local PC game launcher for Windows.</em>
+  <strong>一款极致轻巧的 Windows 主机风格便携本地游戏启动器 (~1.5 MB)</strong><br />
+  <em>A lightweight (~1.5 MB) portable console-style local PC game launcher for Windows.</em>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Size-~1.5%20MB%20Single%20EXE-22c55e?style=flat-square" alt="Single EXE" />
+  <img src="https://img.shields.io/badge/Size-~1.5%20MB%20Portable-22c55e?style=flat-square" alt="Portable" />
   <img src="https://img.shields.io/badge/Tech-C%23%20%2B%20WebView2-512BD4?style=flat-square" alt="C# + WebView2" />
   <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="MIT License" />
 </p>
@@ -20,7 +20,7 @@
 
 ## ✨ 核心特性 / Highlights
 
-- **极致轻巧单文件（~1.5 MB）**：基于原生 C# (.NET Framework) 与 Windows 内置 Edge WebView2 引擎，无需打包庞大的 Electron 运行时，零安装、放入游戏文件夹即可秒开。
+- **极致轻巧绿色便携（~1.5 MB）**：基于原生 C# (.NET Framework) 与 Windows 内置 Edge WebView2 引擎，不打包臃肿的 Electron 运行时，解压即用、绝不在后台释放隐藏 DLL。
 - **主机级沉浸主页 UI**：
   - 横向圆角游戏瓷贴栏，选中自动放大与柔光描边。
   - **全屏最底层高清海报 + 四周边缘柔光虚化**，切换游戏平滑交叉淡入淡出。
@@ -35,11 +35,13 @@
 
 ## 🚀 快速使用 / Quick Start
 
-1. 前往 **[Releases](https://github.com/kk-chill/EZ-Go-Gamer/releases)** 页面下载最新版的 `EZ-Go-Gamer.exe`。
-2. 将 `EZ-Go-Gamer.exe` 放进你的本地游戏总目录中（或在设置里指定任意游戏库根目录）。
-3. 双击运行即可自动扫描全部子文件夹中的游戏、提取高清图标与海报！
+1. 前往 **[Releases](https://github.com/kk-chill/EZ-Go-Gamer/releases)** 页面下载最新版的 `EZ-Go-Gamer-win-x64.zip`。
+2. 解压后运行 `EZ-Go-Gamer.exe`（可放在任意位置，然后在右上角「设置」中指定你的本地游戏总目录；也可直接解压到游戏目录中）。
+3. 启动后自动扫描全部子文件夹中的游戏、提取高清图标与海报！
 
 > **系统要求**：Windows 10 / 11 (64-bit)，系统自带 Microsoft Edge WebView2 Runtime（Win11 默认已预装）。
+>
+> **安全说明**：本项目 100% 开源，Release 压缩包由 [GitHub Actions](.github/workflows/release.yml) 从公开源码自动编译并附带 `.sha256` 校验文件，内含的 3 个 WebView2 DLL 均保留微软官方数字签名。由于个人开源项目未使用商业付费代码签名证书，首次运行时 Windows SmartScreen 可能出现常规未知发布者提示，点击「更多信息 -> 仍要运行」即可，或按下方步骤自行从源码编译。
 
 ---
 
@@ -68,7 +70,7 @@ cd EZ-Go-Gamer
 powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
 
-编译产物位于 `dist\EZ-Go-Gamer.exe`。
+编译产物位于 `dist\EZ-Go-Gamer\` 及 `dist\EZ-Go-Gamer-win-x64.zip`。
 
 ---
 
@@ -80,9 +82,11 @@ EZ-Go-Gamer/
 │   ├── icon.png             # README 展示图标
 │   └── app.ico              # Windows 多分辨率程序图标
 ├── scripts/
-│   └── build.ps1            # 一键拉取依赖并编译单文件 EXE
+│   └── build.ps1            # 一键拉取依赖、编译便携包并生成 SHA256
 ├── src/
-│   ├── Program.cs           # 单文件运行时引导与 DPI 适配
+│   ├── AssemblyInfo.cs      # Windows 程序集版本与元数据信息
+│   ├── app.manifest         # Win10/11 DPI 感知与 asInvoker 权限清单
+│   ├── Program.cs           # 标准 WinForms 入口
 │   ├── LauncherForm.cs      # WinForms + WebView2 宿主与 JS 桥接
 │   ├── GameScanner.cs       # 智能游戏目录扫描与配置持久化
 │   ├── PosterFetcher.cs     # Steam 公开元数据海报与预告片缓存
