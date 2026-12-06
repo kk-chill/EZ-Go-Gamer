@@ -131,6 +131,21 @@ namespace EZGoGamer
                         {
                             if (!IsDisposed)
                             {
+                                // Persist any auto-discovered Steam AppIDs so future launches load instantaneously
+                                bool savedAny = false;
+                                foreach (var g in snapshot)
+                                {
+                                    if (!string.IsNullOrEmpty(g.steamAppId))
+                                    {
+                                        SavedGameOverride ov = GetOrCreateOverride(g.id);
+                                        if (string.IsNullOrEmpty(ov.steamAppId))
+                                        {
+                                            ov.steamAppId = g.steamAppId;
+                                            savedAny = true;
+                                        }
+                                    }
+                                }
+                                if (savedAny) GameScanner.SaveConfig(_config);
                                 SendEvent("stateUpdated", BuildStatePayload());
                             }
                         }));
@@ -594,6 +609,7 @@ namespace EZGoGamer
             GameScanner.SaveConfig(_config);
             _games = GameScanner.ScanLibrary(_config.settings.libraryDir, _config);
             Reply(reqId, BuildStatePayload());
+            TriggerBackgroundPosterFetch();
         }
 
         private void HandleAddCustomGame(string reqId, Dictionary<string, object> payload)
@@ -619,12 +635,15 @@ namespace EZGoGamer
                 category = string.IsNullOrEmpty(GetStr(payload, "category")) ? "game" : GetStr(payload, "category"),
                 coverPath = GetStr(payload, "coverPath"),
                 bgPath = GetStr(payload, "bgPath"),
+                bgmPath = GetStr(payload, "bgmPath"),
+                steamAppId = GetStr(payload, "steamAppId").Trim(),
                 launchArgs = GetStr(payload, "launchArgs")
             };
             _config.overrides[id] = ov;
             GameScanner.SaveConfig(_config);
             _games = GameScanner.ScanLibrary(_config.settings.libraryDir, _config);
             Reply(reqId, new { ok = true, id = id, state = BuildStatePayload() });
+            TriggerBackgroundPosterFetch();
         }
 
         private void HandleDeleteCustomGame(string reqId, Dictionary<string, object> payload)
@@ -676,6 +695,7 @@ namespace EZGoGamer
             GameScanner.SaveConfig(_config);
             _games = GameScanner.ScanLibrary(_config.settings.libraryDir, _config);
             Reply(reqId, BuildStatePayload());
+            TriggerBackgroundPosterFetch();
         }
 
         private void HandleListSaves(string reqId, Dictionary<string, object> payload)

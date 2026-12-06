@@ -118,8 +118,12 @@ namespace EZGoGamer
                 string appId = g.steamAppId;
                 if (string.IsNullOrEmpty(appId))
                 {
-                    appId = SearchSteamAppId(g.subtitle ?? g.title, serializer);
-                    if (!string.IsNullOrEmpty(appId)) g.steamAppId = appId;
+                    appId = SearchSteamAppIdSmart(g, serializer);
+                    if (!string.IsNullOrEmpty(appId))
+                    {
+                        g.steamAppId = appId;
+                        anyDownloaded = true;
+                    }
                 }
                 if (string.IsNullOrEmpty(appId)) continue;
 
@@ -260,19 +264,41 @@ namespace EZGoGamer
             return anyDownloaded;
         }
 
-        private static string SearchSteamAppId(string term, JavaScriptSerializer serializer)
+        private static string SearchSteamAppIdSmart(GameEntry g, JavaScriptSerializer serializer)
+        {
+            List<string> terms = new List<string>();
+            if (!string.IsNullOrWhiteSpace(g.title)) terms.Add(g.title.Trim());
+            if (!string.IsNullOrWhiteSpace(g.subtitle) && !terms.Contains(g.subtitle.Trim()))
+                terms.Add(g.subtitle.Trim());
+            if (!string.IsNullOrWhiteSpace(g.exePath))
+            {
+                string exeName = Path.GetFileNameWithoutExtension(g.exePath).Replace("_", " ").Replace("-", " ").Trim();
+                if (exeName.Length >= 3 && !terms.Contains(exeName)) terms.Add(exeName);
+            }
+
+            foreach (string term in terms)
+            {
+                string id = SearchSteamAppId(term, "schinese", "CN", serializer);
+                if (!string.IsNullOrEmpty(id)) return id;
+                id = SearchSteamAppId(term, "english", "US", serializer);
+                if (!string.IsNullOrEmpty(id)) return id;
+            }
+            return null;
+        }
+
+        private static string SearchSteamAppId(string term, string lang, string cc, JavaScriptSerializer serializer)
         {
             if (string.IsNullOrWhiteSpace(term)) return null;
             try
             {
-                string url = "https://store.steampowered.com/api/storesearch/?term=" + Uri.EscapeDataString(term) + "&l=english&cc=US";
+                string url = "https://store.steampowered.com/api/storesearch/?term=" + Uri.EscapeDataString(term) + "&l=" + lang + "&cc=" + cc;
                 string json = DownloadString(url, 6000);
                 if (string.IsNullOrEmpty(json)) return null;
                 var root = serializer.Deserialize<Dictionary<string, object>>(json);
-                if (root != null && root.ContainsKey("items") && root["items"] is object[])
+                if (root != null && root.ContainsKey("items") && root["items"] is System.Collections.IList)
                 {
-                    var items = (object[])root["items"];
-                    if (items.Length > 0 && items[0] is Dictionary<string, object>)
+                    var items = (System.Collections.IList)root["items"];
+                    if (items.Count > 0 && items[0] is Dictionary<string, object>)
                     {
                         var first = (Dictionary<string, object>)items[0];
                         if (first.ContainsKey("id")) return Convert.ToString(first["id"]);

@@ -322,11 +322,16 @@ namespace EZGoGamer
                     if (ov != null && ov.isCustom && !string.IsNullOrEmpty(ov.exePath))
                     {
                         string iconPng = IconExtractor.ExtractIconToCache(ov.exePath, iconCache);
+                        string customFolder = ov.folderPath ?? Path.GetDirectoryName(ov.exePath) ?? "";
+                        string customAppId = !string.IsNullOrEmpty(ov.steamAppId)
+                            ? ov.steamAppId
+                            : PosterFetcher.DetectSteamAppId(customFolder, "");
+
                         GameEntry custom = new GameEntry
                         {
                             id = ov.id,
-                            folderName = Path.GetFileName(ov.folderPath ?? Path.GetDirectoryName(ov.exePath) ?? ov.title),
-                            folderPath = ov.folderPath ?? Path.GetDirectoryName(ov.exePath) ?? "",
+                            folderName = Path.GetFileName(customFolder.Length > 0 ? customFolder : ov.title),
+                            folderPath = customFolder,
                             title = string.IsNullOrEmpty(ov.title) ? Path.GetFileNameWithoutExtension(ov.exePath) : ov.title,
                             subtitle = ov.subtitle ?? "自定义游戏",
                             genre = string.IsNullOrEmpty(ov.genre) ? "PC 游戏" : ov.genre,
@@ -337,6 +342,9 @@ namespace EZGoGamer
                             iconUrl = iconPng != null ? BuildLocalFileUrl(iconPng) : "",
                             coverPath = ov.coverPath ?? "",
                             bgPath = ov.bgPath ?? "",
+                            steamAppId = customAppId ?? "",
+                            bgmPath = ov.bgmPath ?? "",
+                            saveDir = !string.IsNullOrEmpty(ov.saveDir) ? ov.saveDir : "",
                             accentColor = "#0070d1",
                             accentColor2 = "#00c2ff",
                             versionTag = "自定义",
@@ -348,6 +356,8 @@ namespace EZGoGamer
                             isCustom = true,
                             extraActions = new List<ExtraAction>()
                         };
+                        if (string.IsNullOrEmpty(custom.saveDir)) custom.saveDir = SaveManager.DetectSaveDirectory(custom);
+                        PosterFetcher.AttachCachedPosters(custom);
                         results.Add(custom);
                     }
                 }
