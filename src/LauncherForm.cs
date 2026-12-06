@@ -364,6 +364,7 @@ namespace EZGoGamer
                 g.favorite,
                 g.hidden,
                 g.isCustom,
+                tags = g.tags ?? new List<string>(),
                 running = _runningIds.Contains(g.id),
                 g.extraActions
             }).ToList();
@@ -374,7 +375,7 @@ namespace EZGoGamer
                 settings = _config.settings,
                 sessions = _config.sessions ?? new List<PlaySession>(),
                 totalSnapshots = SaveManager.CountAllSnapshots(),
-                appVersion = "1.2.0",
+                appVersion = "1.3.0",
                 fullscreen = _isFullscreen
             };
         }
@@ -605,6 +606,10 @@ namespace EZGoGamer
             if (payload.ContainsKey("steamAppId")) ov.steamAppId = GetStr(payload, "steamAppId").Trim();
             if (payload.ContainsKey("favorite")) ov.favorite = Convert.ToBoolean(payload["favorite"]);
             if (payload.ContainsKey("hidden")) ov.hidden = Convert.ToBoolean(payload["hidden"]);
+            if (payload.ContainsKey("tags") && payload["tags"] is System.Collections.IList)
+            {
+                ov.tags = ParseTagsList((System.Collections.IList)payload["tags"]);
+            }
 
             GameScanner.SaveConfig(_config);
             _games = GameScanner.ScanLibrary(_config.settings.libraryDir, _config);
@@ -637,6 +642,9 @@ namespace EZGoGamer
                 bgPath = GetStr(payload, "bgPath"),
                 bgmPath = GetStr(payload, "bgmPath"),
                 steamAppId = GetStr(payload, "steamAppId").Trim(),
+                tags = (payload.ContainsKey("tags") && payload["tags"] is System.Collections.IList)
+                    ? ParseTagsList((System.Collections.IList)payload["tags"])
+                    : new List<string>(),
                 launchArgs = GetStr(payload, "launchArgs")
             };
             _config.overrides[id] = ov;
@@ -672,6 +680,7 @@ namespace EZGoGamer
                 if (payload.ContainsKey("startFullscreen")) _config.settings.startFullscreen = Convert.ToBoolean(payload["startFullscreen"]);
                 if (payload.ContainsKey("minimizeOnLaunch")) _config.settings.minimizeOnLaunch = Convert.ToBoolean(payload["minimizeOnLaunch"]);
                 if (payload.ContainsKey("showHidden")) _config.settings.showHidden = Convert.ToBoolean(payload["showHidden"]);
+                if (payload.ContainsKey("tutorialSeen")) _config.settings.tutorialSeen = Convert.ToBoolean(payload["tutorialSeen"]);
                 if (payload.ContainsKey("libraryDir"))
                 {
                     string dir = GetStr(payload, "libraryDir");
@@ -872,7 +881,7 @@ namespace EZGoGamer
 
         private void HandleCheckUpdate(string reqId)
         {
-            const string currentVersion = "1.2.0";
+            const string currentVersion = "1.3.0";
             Task.Run(() =>
             {
                 try
@@ -976,6 +985,19 @@ namespace EZGoGamer
         {
             if (dict == null || !dict.ContainsKey(key) || dict[key] == null) return "";
             return Convert.ToString(dict[key]);
+        }
+
+        private static List<string> ParseTagsList(System.Collections.IList raw)
+        {
+            var list = new List<string>();
+            if (raw == null) return list;
+            foreach (object item in raw)
+            {
+                string t = Convert.ToString(item ?? "").Trim();
+                if (!string.IsNullOrEmpty(t) && !list.Contains(t, StringComparer.OrdinalIgnoreCase))
+                    list.Add(t);
+            }
+            return list;
         }
 
         private static string LoadEmbeddedText(string resourceName)

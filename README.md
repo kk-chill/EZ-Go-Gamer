@@ -50,6 +50,8 @@
 
 ## 🚀 快速使用 / Quick Start
 
+> 📖 **新手必看**：查看完整图文功能指南 → **[EZ-Go Gamer 完整使用教程 (docs/GUIDE.md)](docs/GUIDE.md)**（软件内也内置了 4 步交互式新手引导，随时按 `F1` 打开）
+
 1. 前往 **[Releases](https://github.com/kk-chill/EZ-Go-Gamer/releases)** 页面下载最新版的 `EZ-Go-Gamer-win-x64.zip`。
 2. 解压后运行 `EZ-Go-Gamer.exe`（可放在任意位置，然后在右上角「设置」中指定你的本地游戏总目录；也可直接解压到游戏目录中）。
 3. 启动后自动扫描全部子文件夹中的游戏、提取高清图标与海报！

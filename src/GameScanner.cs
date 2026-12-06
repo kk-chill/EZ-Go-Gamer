@@ -48,6 +48,7 @@ namespace EZGoGamer
         public bool favorite { get; set; }
         public bool hidden { get; set; }
         public bool isCustom { get; set; }
+        public List<string> tags { get; set; }
         public List<ExtraAction> extraActions { get; set; }
     }
 
@@ -72,6 +73,7 @@ namespace EZGoGamer
         public bool favorite { get; set; }
         public bool hidden { get; set; }
         public bool isCustom { get; set; }
+        public List<string> tags { get; set; }
         public string folderPath { get; set; }
     }
 
@@ -96,6 +98,7 @@ namespace EZGoGamer
         public bool startFullscreen { get; set; }
         public bool minimizeOnLaunch { get; set; }
         public bool showHidden { get; set; }
+        public bool tutorialSeen { get; set; }
 
         public LauncherSettings()
         {
@@ -110,6 +113,7 @@ namespace EZGoGamer
             startFullscreen = true;
             minimizeOnLaunch = false;
             showHidden = false;
+            tutorialSeen = false;
         }
     }
 
@@ -354,6 +358,7 @@ namespace EZGoGamer
                             favorite = ov.favorite,
                             hidden = ov.hidden,
                             isCustom = true,
+                            tags = ov.tags != null ? new List<string>(ov.tags) : new List<string>(),
                             extraActions = new List<ExtraAction>()
                         };
                         if (string.IsNullOrEmpty(custom.saveDir)) custom.saveDir = SaveManager.DetectSaveDirectory(custom);
@@ -569,6 +574,7 @@ namespace EZGoGamer
                 favorite = false,
                 hidden = false,
                 isCustom = false,
+                tags = new List<string>(),
                 extraActions = extras
             };
             PosterFetcher.AttachCachedPosters(entry);
@@ -608,6 +614,7 @@ namespace EZGoGamer
             entry.lastPlayed = ov.lastPlayed ?? "";
             entry.favorite = ov.favorite;
             entry.hidden = ov.hidden;
+            if (ov.tags != null) entry.tags = new List<string>(ov.tags);
         }
 
         private static int ScoreExe(string exePath, string rootDir, string folderName, string hintExeName, string hintDirPart)

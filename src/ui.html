@@ -103,6 +103,122 @@
     color: rgba(255, 255, 255, 0.8);
   }
 
+  /* Custom Tag Filter Bar */
+  .tag-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding-left: 8px;
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+
+  .tag-filter-bar::-webkit-scrollbar { height: 0; }
+
+  .tag-pill {
+    height: 28px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    backdrop-filter: blur(8px);
+    transition: all 0.2s var(--ease);
+  }
+
+  .tag-pill:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+
+  .tag-pill.active {
+    background: #ffffff;
+    color: #0b0e16;
+    border-color: #ffffff;
+    font-weight: 600;
+  }
+
+  .preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .preset-chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .preset-chip:hover {
+    background: rgba(56, 189, 248, 0.25);
+    border-color: #38bdf8;
+  }
+
+  /* Interactive Tutorial Modal */
+  .tut-step-dots {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .tut-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.22);
+    transition: all 0.25s;
+  }
+
+  .tut-dot.active {
+    width: 24px;
+    border-radius: 999px;
+    background: #38bdf8;
+  }
+
+  .tut-hero {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(0, 112, 209, 0.18), rgba(56, 189, 248, 0.06));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    margin-bottom: 16px;
+  }
+
+  .tut-emoji {
+    font-size: 42px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .tut-tips {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .tut-tip-card {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 13px;
+    line-height: 1.5;
+    color: rgba(240, 245, 255, 0.85);
+  }
+
   * {
     box-sizing: border-box;
     margin: 0;
@@ -1473,6 +1589,9 @@
         <button class="icon-btn" title="刷新游戏目录 (F5)" onclick="rescanLibrary()">
           <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         </button>
+        <button class="icon-btn" title="新手教程与帮助 (F1)" onclick="openTutorialModal(0)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
         <button class="icon-btn" title="启动器设置" onclick="openSettingsModal()">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -1490,8 +1609,11 @@
       </div>
     </header>
 
-    <!-- PS5 Horizontal Tile Carousel -->
-    <section id="carouselWrap" class="carousel-wrap">
+    <!-- Custom Tag / Collection Filter Bar -->
+    <div id="tagFilterBar" class="tag-filter-bar"></div>
+
+    <!-- Console Horizontal Tile Carousel -->
+    <section id="carouselWrap" class="carousel-wrap" style="margin-top:8px">
       <div id="carouselTrack" class="carousel-track"></div>
     </section>
 
@@ -1599,6 +1721,18 @@
               <input id="edBg" class="form-input" placeholder="选择本地 16:9 高清壁纸" />
               <button class="btn-sm" onclick="pickInto('edBg','image')">选择壁纸</button>
               <button class="btn-sm" onclick="document.getElementById('edBg').value=''">清除</button>
+            </div>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">自定义分组标签（用逗号分隔，例如：正在玩, 联机, 已通关）</label>
+            <input id="edTags" class="form-input" placeholder="输入标签或点击下方快捷标签..." />
+            <div class="preset-chips">
+              <span class="preset-chip" onclick="appendPresetTag('正在玩')">+ 正在玩</span>
+              <span class="preset-chip" onclick="appendPresetTag('联机')">+ 联机</span>
+              <span class="preset-chip" onclick="appendPresetTag('已通关')">+ 已通关</span>
+              <span class="preset-chip" onclick="appendPresetTag('待玩')">+ 待玩</span>
+              <span class="preset-chip" onclick="appendPresetTag('肉鸽')">+ 肉鸽</span>
+              <span class="preset-chip" onclick="appendPresetTag('RPG')">+ RPG</span>
             </div>
           </div>
           <div class="form-group full">
@@ -1783,6 +1917,22 @@
     </div>
   </div>
 
+  <!-- Interactive 4-Step Quick-Start Tutorial Modal -->
+  <div id="tutorialModal" class="modal-backdrop" onclick="if(event.target===this) finishTutorial()">
+    <div class="modal" style="width:min(740px,92vw)">
+      <div class="modal-header">
+        <h2 id="tutTitle" class="modal-title">欢迎使用 EZ-Go Gamer</h2>
+        <div id="tutDots" class="tut-step-dots"></div>
+      </div>
+      <div class="modal-body" id="tutBody"></div>
+      <div class="modal-footer">
+        <button class="btn-sm" style="margin-right:auto" onclick="finishTutorial()">跳过教程</button>
+        <button id="tutPrevBtn" class="btn-sm" onclick="stepTutorial(-1)">上一步</button>
+        <button id="tutNextBtn" class="btn-sm primary" onclick="stepTutorial(1)">下一步</button>
+      </div>
+    </div>
+  </div>
+
   <audio id="customBgmAudio" loop></audio>
   <div id="toast" class="toast"></div>
 
@@ -1880,6 +2030,8 @@
       libraryDir: ""
     },
     editingExtraDirs: [],
+    activeTag: "ALL", // "ALL", "FAV", or custom tag name
+    tutStep: 0,
     tab: "game", // "game" or "media"
     selectedIdx: 1, // 0 = Explore, 1..N = games, N+1 = Library
     activeBgLayer: "A",
@@ -2220,7 +2372,13 @@
   function getVisibleItems() {
     const filtered = state.allGames.filter(g => {
       if (g.hidden && !state.settings.showHidden) return false;
-      return state.tab === "game" ? g.category !== "media" : g.category === "media";
+      const inTab = state.tab === "game" ? g.category !== "media" : g.category === "media";
+      if (!inTab) return false;
+      if (state.tab === "game" && state.activeTag && state.activeTag !== "ALL") {
+        if (state.activeTag === "FAV") return !!g.favorite;
+        return Array.isArray(g.tags) && g.tags.includes(state.activeTag);
+      }
+      return true;
     });
 
     const items = [];
@@ -2271,8 +2429,164 @@
       state.selectedIdx = 1;
     }
 
+    renderTagFilterBar();
     renderCarousel(items);
     renderSelection(items[state.selectedIdx], false);
+  }
+
+  function renderTagFilterBar() {
+    const bar = document.getElementById("tagFilterBar");
+    if (!bar) return;
+    if (state.tab !== "game") {
+      bar.style.display = "none";
+      return;
+    }
+    bar.style.display = "flex";
+    const en = state.settings && state.settings.language === "en";
+    const tagSet = new Set();
+    state.allGames.filter(g => g.category !== "media" && !g.hidden).forEach(g => {
+      (g.tags || []).forEach(t => { if (t) tagSet.add(t); });
+    });
+
+    const pills = [
+      { id: "ALL", label: en ? "All Games" : "全部游戏" },
+      { id: "FAV", label: en ? "★ Favorites" : "★ 收藏" }
+    ];
+    Array.from(tagSet).sort().forEach(t => pills.push({ id: t, label: `# ${t}` }));
+
+    if (!pills.some(p => p.id === state.activeTag)) state.activeTag = "ALL";
+
+    bar.innerHTML = pills.map(p =>
+      `<button class="tag-pill ${state.activeTag === p.id ? "active" : ""}" onclick="selectTagFilter('${escapeHtml(p.id)}')">${escapeHtml(p.label)}</button>`
+    ).join("");
+  }
+
+  function selectTagFilter(tagId) {
+    if (state.activeTag === tagId) return;
+    playSfx("move");
+    state.activeTag = tagId;
+    state.selectedIdx = 1;
+    renderAll();
+  }
+
+  function appendPresetTag(tag) {
+    const inp = document.getElementById("edTags");
+    const cur = inp.value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+    if (!cur.includes(tag)) cur.push(tag);
+    inp.value = cur.join(", ");
+  }
+
+  // ===== Built-in 4-Step Interactive Tutorial =====
+  function getTutorialSteps() {
+    const en = state.settings && state.settings.language === "en";
+    if (en) {
+      return [
+        {
+          emoji: "🎮",
+          title: "1 / 4 · Auto-Scan Multiple Game Folders",
+          desc: "Drop EZ-Go Gamer into your games directory or add multiple drives/folders in Settings. It automatically detects executables, extracts HD icons, and supports manual .exe additions.",
+          tips: ["Click ⚙ Settings → + Add Folder to scan multiple drives", "Press F5 anytime to rescan newly added game folders"]
+        },
+        {
+          emoji: "🎬",
+          title: "2 / 4 · Feathered HD Posters & Streaming Trailers",
+          desc: "EZ-Go Gamer automatically matches Steam public metadata to fetch HD posters and stream official trailers (0 MB video storage used). Hover for 1.8s to preview!",
+          tips: ["Press M to unmute/mute the trailer audio", "Click ••• on any game to enter a Steam AppID or pick custom wallpapers & BGM"]
+        },
+        {
+          emoji: "💾",
+          title: "3 / 4 · One-Click Save Snapshots & Safe Restore",
+          desc: "Never lose progress again. Click the Save Backup card on any game to create timestamped zip snapshots with custom notes—and safely restore with automatic pre-restore backups.",
+          tips: ["Auto-detects PortableData, Saves, and AppData save folders", "You can also manually bind any custom save directory"]
+        },
+        {
+          emoji: "🏆",
+          title: "4 / 4 · Collections, Themes, Gamepad & Trophies",
+          desc: "Tag games into custom collections, switch between 4 console themes & EN/ZH UI, connect an Xbox/DualSense controller, and unlock local playtime trophies!",
+          tips: ["Keyboard: ← → switch · Enter play · / search · F11 fullscreen · F1 help", "Gamepad: D-Pad / Stick navigate · A Play · LB/RB switch tabs"]
+        }
+      ];
+    }
+    return [
+      {
+        emoji: "🎮",
+        title: "1 / 4 · 自动扫描多磁盘游戏库",
+        desc: "把 EZ-Go Gamer 放进游戏目录，或在右上角「设置」里添加多个磁盘/文件夹，即可自动识别每款游戏的启动程序与高清图标；也支持在游戏库里手动添加任意本地 .exe。",
+        tips: ["右上角 ⚙ 设置 →「+ 添加目录」可同时扫描多个硬盘分区", "放入新游戏后按 F5 或点刷新按钮，自动识别并抓取海报"]
+      },
+      {
+        emoji: "🎬",
+        title: "2 / 4 · 全屏虚化海报 + 动态预告片背景",
+        desc: "自动通过 Steam 公开接口匹配高清海报与官方预告片，选中停留约 1.8 秒自动流式播放（不下载视频、0 硬盘占用），四周边缘自动柔光虚化。",
+        tips: ["按 M 键或点右下角胶囊可随时开关预告片声音", "点游戏旁 ••• 可手动填 Steam AppID 拉海报，或换本地壁纸与专属 BGM"]
+      },
+      {
+        emoji: "💾",
+        title: "3 / 4 · 一键存档快照与防坏档回档",
+        desc: "点击游戏底部「存档快照管理」卡片，自动定位本地存档目录。打 Boss 或走剧情分支前可加备注一键打包快照，回档前还会自动备份当前存档，彻底防坏档！",
+        tips: ["自动支持 PortableData / Saves / AppData 常见存档路径", "没自动识别到时点「手动指定」即可绑定任意存档文件夹"]
+      },
+      {
+        emoji: "🏆",
+        title: "4 / 4 · 自定义分组、主题皮肤、手柄与奖杯墙",
+        desc: "给游戏打上「正在玩 / 联机 / 已通关」等自定义标签快速筛选；支持 4 套主机配色主题、中英双语一键切换、Xbox/PS 手柄直连以及本地奖杯统计面板。",
+        tips: ["键盘：← → 切游戏 · Enter 启动 · / 搜索 · F11 全屏 · F1 教程", "手柄：十字键/摇杆切换 · A 启动 · LB/RB 切分区 · B 返回"]
+      }
+    ];
+  }
+
+  function openTutorialModal(step = 0) {
+    closeModalsQuiet();
+    stopTrailer();
+    state.tutStep = step;
+    renderTutorialStep();
+    document.getElementById("tutorialModal").classList.add("open");
+  }
+
+  function renderTutorialStep() {
+    const steps = getTutorialSteps();
+    const s = steps[state.tutStep] || steps[0];
+    const en = state.settings && state.settings.language === "en";
+    document.getElementById("tutTitle").textContent = s.title;
+    document.getElementById("tutDots").innerHTML = steps.map((_, i) =>
+      `<span class="tut-dot ${i === state.tutStep ? "active" : ""}"></span>`
+    ).join("");
+    document.getElementById("tutBody").innerHTML = `
+      <div class="tut-hero">
+        <div class="tut-emoji">${s.emoji}</div>
+        <div style="font-size:15px;line-height:1.65;color:rgba(245,248,255,0.92)">${escapeHtml(s.desc)}</div>
+      </div>
+      <div class="tut-tips">
+        ${s.tips.map(tip => `<div class="tut-tip-card">💡 ${escapeHtml(tip)}</div>`).join("")}
+      </div>
+    `;
+    document.getElementById("tutPrevBtn").style.visibility = state.tutStep === 0 ? "hidden" : "visible";
+    document.getElementById("tutPrevBtn").textContent = en ? "Back" : "上一步";
+    document.getElementById("tutNextBtn").textContent = state.tutStep === steps.length - 1
+      ? (en ? "Get Started!" : "开始体验！")
+      : (en ? "Next" : "下一步");
+  }
+
+  function stepTutorial(delta) {
+    const steps = getTutorialSteps();
+    const next = state.tutStep + delta;
+    if (next >= steps.length) {
+      finishTutorial();
+      return;
+    }
+    if (next >= 0) {
+      playSfx("move");
+      state.tutStep = next;
+      renderTutorialStep();
+    }
+  }
+
+  async function finishTutorial() {
+    closeModals();
+    if (state.settings && !state.settings.tutorialSeen) {
+      state.settings.tutorialSeen = true;
+      await bridge("saveSettings", { tutorialSeen: true });
+    }
   }
 
   function renderCarousel(items) {
@@ -2794,6 +3108,7 @@
     document.getElementById("edCover").value = item.coverPath || "";
     document.getElementById("edBg").value = item.bgPath || "";
     document.getElementById("edSteamAppId").value = item.steamAppId || "";
+    document.getElementById("edTags").value = (item.tags || []).join(", ");
     document.getElementById("edBgm").value = item.bgmPath || "";
     document.getElementById("btnFetchSteam").disabled = false;
     document.getElementById("btnDeleteCustom").style.display = item.isCustom ? "inline-flex" : "none";
@@ -2816,6 +3131,7 @@
     document.getElementById("edCover").value = "";
     document.getElementById("edBg").value = "";
     document.getElementById("edSteamAppId").value = "";
+    document.getElementById("edTags").value = "";
     document.getElementById("edBgm").value = "";
     document.getElementById("btnFetchSteam").disabled = true;
     document.getElementById("btnDeleteCustom").style.display = "none";
@@ -2847,6 +3163,7 @@
       coverPath: document.getElementById("edCover").value.trim(),
       bgPath: document.getElementById("edBg").value.trim(),
       steamAppId: document.getElementById("edSteamAppId").value.trim(),
+      tags: document.getElementById("edTags").value.split(/[,，]/).map(s => s.trim()).filter(Boolean),
       bgmPath: document.getElementById("edBgm").value.trim()
     };
 
@@ -3237,6 +3554,9 @@
     } else if (e.key === "m" || e.key === "M") {
       toggleTrailerMute();
       e.preventDefault();
+    } else if (e.key === "F1") {
+      openTutorialModal(0);
+      e.preventDefault();
     } else if (e.key === "F5") {
       rescanLibrary();
       e.preventDefault();
@@ -3378,6 +3698,9 @@
 
     const data = await bridge("getState");
     applyHostState(data);
+    if (state.settings && state.settings.tutorialSeen === false) {
+      setTimeout(() => openTutorialModal(0), 650);
+    }
     setTimeout(() => checkForUpdate(false), 3500);
   })();
 </script>
