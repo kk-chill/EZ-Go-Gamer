@@ -16,7 +16,91 @@
     --text-muted: rgba(240, 244, 252, 0.45);
     --accent: #0070d1;
     --accent2: #00c2ff;
+    --theme-tint: rgba(0, 112, 209, 0.16);
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body[data-theme="aurora-purple"] {
+    --bg-dark: #0d0816;
+    --glass: rgba(28, 18, 46, 0.58);
+    --glass-strong: rgba(22, 14, 38, 0.90);
+    --theme-tint: rgba(139, 92, 246, 0.22);
+  }
+
+  body[data-theme="obsidian-dark"] {
+    --bg-dark: #050608;
+    --glass: rgba(14, 16, 20, 0.66);
+    --glass-strong: rgba(10, 12, 16, 0.94);
+    --theme-tint: rgba(255, 255, 255, 0.08);
+  }
+
+  body[data-theme="crimson-glow"] {
+    --bg-dark: #12070a;
+    --glass: rgba(36, 16, 22, 0.58);
+    --glass-strong: rgba(28, 12, 18, 0.92);
+    --theme-tint: rgba(239, 68, 68, 0.20);
+  }
+
+  .update-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.25), rgba(16, 185, 129, 0.35));
+    border: 1px solid rgba(74, 222, 128, 0.65);
+    color: #bbf7d0;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+  }
+
+  .update-pill:hover {
+    background: rgba(34, 197, 94, 0.42);
+    color: #fff;
+    transform: translateY(-1px);
+  }
+
+  .update-pill.hidden { display: none; }
+
+  .pill-mini {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 12px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: all 0.2s var(--ease);
+  }
+
+  .pill-mini:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #fff;
+  }
+
+  .extra-dir-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .extra-dir-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8);
   }
 
   * {
@@ -1374,6 +1458,9 @@
       </nav>
 
       <div class="topbar-right">
+        <button id="updatePill" class="update-pill hidden" onclick="openUpdateRelease()"></button>
+        <button id="btnSortQuick" class="pill-mini" title="切换排序方式" onclick="cycleSortQuick()">排序：最近</button>
+        <button id="btnLangQuick" class="pill-mini" title="Switch Language / 切换语言" onclick="toggleLangQuick()">中 / EN</button>
         <button id="btnBgmToggle" class="icon-btn" title="氛围背景音乐 (BGM)" onclick="toggleBgmQuick()">
           <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         </button>
@@ -1515,6 +1602,13 @@
             </div>
           </div>
           <div class="form-group full">
+            <label class="form-label" id="lblEdSteam">Steam AppID（可选，填数字可一键拉取官方高清海报与预告片）</label>
+            <div class="input-row">
+              <input id="edSteamAppId" class="form-input" placeholder="例如：391540（Undertale）或 1876890" />
+              <button class="btn-sm primary" id="btnFetchSteam" onclick="fetchPosterByAppId()">一键拉取海报与预告片</button>
+            </div>
+          </div>
+          <div class="form-group full">
             <label class="form-label">游戏专属背景音乐 BGM（可选，切到该游戏自动播放）</label>
             <div class="input-row">
               <input id="edBgm" class="form-input" placeholder="选择本地 MP3 / WAV / OGG 主题曲" />
@@ -1540,16 +1634,49 @@
         <button class="btn-sm" onclick="closeModals()">关闭</button>
       </div>
       <div class="modal-body">
-        <div class="form-group" style="margin-bottom:14px">
-          <label class="form-label">玩家昵称</label>
-          <input id="setUserName" class="form-input" />
+        <div class="form-grid" style="margin-bottom:14px">
+          <div class="form-group">
+            <label class="form-label" id="lblSetUser">玩家昵称</label>
+            <input id="setUserName" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" id="lblSetTheme">主机视觉主题</label>
+            <select id="setTheme" class="form-select">
+              <option value="deep-blue" style="background:#141824">经典深海蓝 / Deep Blue</option>
+              <option value="aurora-purple" style="background:#141824">赛博极光紫 / Aurora Purple</option>
+              <option value="obsidian-dark" style="background:#141824">暗夜极简黑 / Obsidian Dark</option>
+              <option value="crimson-glow" style="background:#141824">赤焰红曜 / Crimson Glow</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" id="lblSetLang">界面语言 / Language</label>
+            <select id="setLang" class="form-select">
+              <option value="zh" style="background:#141824">简体中文</option>
+              <option value="en" style="background:#141824">English</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" id="lblSetSort">默认排序方式</label>
+            <select id="setSort" class="form-select">
+              <option value="recent" style="background:#141824">最近游玩优先 / Recent</option>
+              <option value="playtime" style="background:#141824">游玩时长优先 / Playtime</option>
+              <option value="name" style="background:#141824">按名称排序 / Name</option>
+            </select>
+          </div>
         </div>
-        <div class="form-group" style="margin-bottom:18px">
-          <label class="form-label">游戏库根目录</label>
+        <div class="form-group" style="margin-bottom:14px">
+          <label class="form-label" id="lblSetMainDir">主游戏库目录</label>
           <div class="input-row">
             <input id="setLibraryDir" class="form-input" />
             <button class="btn-sm" onclick="pickLibraryDir()">更换目录</button>
           </div>
+        </div>
+        <div class="form-group" style="margin-bottom:18px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <label class="form-label" id="lblSetExtraDirs">附加游戏库目录（可同时扫描多个磁盘/文件夹）</label>
+            <button class="btn-sm" style="height:30px;padding:0 12px;font-size:12px" onclick="addExtraLibraryDir()">+ 添加目录</button>
+          </div>
+          <div id="extraDirList" class="extra-dir-list"></div>
         </div>
         <div class="toggle-row">
           <div>
@@ -1588,6 +1715,7 @@
         </div>
       </div>
       <div class="modal-footer">
+        <button class="btn-sm" style="margin-right:auto" onclick="manualCheckUpdate()">检查 GitHub 新版本 (<span id="verTag">v1.2.0</span>)</button>
         <button class="btn-sm" onclick="closeModals()">取消</button>
         <button class="btn-sm primary" onclick="saveSettingsModal()">保存并刷新</button>
       </div>
@@ -1738,7 +1866,20 @@
     allGames: [],
     sessions: [],
     totalSnapshots: 0,
-    settings: { userName: "Player", soundEnabled: true, bgmEnabled: true, trailerAutoplay: true, libraryDir: "" },
+    appVersion: "1.2.0",
+    updateInfo: null,
+    settings: {
+      userName: "Player",
+      theme: "deep-blue",
+      language: "zh",
+      sortBy: "recent",
+      extraLibraryDirs: [],
+      soundEnabled: true,
+      bgmEnabled: true,
+      trailerAutoplay: true,
+      libraryDir: ""
+    },
+    editingExtraDirs: [],
     tab: "game", // "game" or "media"
     selectedIdx: 1, // 0 = Explore, 1..N = games, N+1 = Library
     activeBgLayer: "A",
@@ -1747,6 +1888,131 @@
     currentSaveDir: "",
     isAddingNew: false
   };
+
+  // ===== Bilingual I18N (ZH / EN) =====
+  const I18N = {
+    zh: {
+      tabGames: "游戏",
+      tabMedia: "媒体与工具",
+      play: "开始游戏",
+      running: "正在运行",
+      explore: "探索",
+      toolsOverview: "工具概览",
+      library: "游戏库",
+      browseAll: "浏览全部游戏",
+      addCustom: "+ 添加自定义游戏",
+      rescan: "刷新扫描目录",
+      openLib: "打开游戏库",
+      sortRecent: "排序：最近",
+      sortPlaytime: "排序：时长",
+      sortName: "排序：名称",
+      cardLaunch: "启动程序",
+      cardReadme: "启动说明",
+      cardSaves: "存档保护与回档",
+      cardSavesTitle: "存档快照管理",
+      cardFolder: "游戏文件目录",
+      cardFolderTitle: "打开所在文件夹",
+      ready: "已准备就绪",
+      neverPlayed: "尚未游玩 · 点击立即启动",
+      updateAvail: "发现新版本"
+    },
+    en: {
+      tabGames: "Games",
+      tabMedia: "Media & Tools",
+      play: "Play",
+      running: "Running",
+      explore: "Explore",
+      toolsOverview: "Tools",
+      library: "Game Library",
+      browseAll: "Browse Library",
+      addCustom: "+ Add Game",
+      rescan: "Rescan Folders",
+      openLib: "Open Library",
+      sortRecent: "Sort: Recent",
+      sortPlaytime: "Sort: Playtime",
+      sortName: "Sort: Name",
+      cardLaunch: "Executable",
+      cardReadme: "Launch Notes",
+      cardSaves: "Save Snapshots",
+      cardSavesTitle: "Save Backup & Restore",
+      cardFolder: "Game Directory",
+      cardFolderTitle: "Open Game Folder",
+      ready: "Ready to Play",
+      neverPlayed: "Not played yet · Click to launch",
+      updateAvail: "Update"
+    }
+  };
+
+  function tr(key) {
+    const lang = (state.settings && state.settings.language === "en") ? "en" : "zh";
+    return (I18N[lang] && I18N[lang][key]) || I18N.zh[key] || key;
+  }
+
+  function applyThemeAndLang() {
+    const theme = (state.settings && state.settings.theme) || "deep-blue";
+    document.body.setAttribute("data-theme", theme);
+
+    document.getElementById("tabGames").textContent = tr("tabGames");
+    document.getElementById("tabMedia").textContent = tr("tabMedia");
+
+    const sortMode = (state.settings && state.settings.sortBy) || "recent";
+    const sortBtn = document.getElementById("btnSortQuick");
+    if (sortBtn) {
+      sortBtn.textContent = sortMode === "playtime" ? tr("sortPlaytime") : (sortMode === "name" ? tr("sortName") : tr("sortRecent"));
+    }
+
+    const langBtn = document.getElementById("btnLangQuick");
+    if (langBtn) {
+      langBtn.textContent = (state.settings && state.settings.language === "en") ? "EN / 中" : "中 / EN";
+    }
+  }
+
+  async function cycleSortQuick() {
+    const order = ["recent", "playtime", "name"];
+    const cur = (state.settings && state.settings.sortBy) || "recent";
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    state.settings.sortBy = next;
+    playSfx("move");
+    const curItem = getCurrentItem();
+    const newState = await bridge("saveSettings", { sortBy: next });
+    applyHostState(newState, curItem ? curItem.id : null);
+    showToast(document.getElementById("btnSortQuick").textContent);
+  }
+
+  async function toggleLangQuick() {
+    const next = (state.settings && state.settings.language === "en") ? "zh" : "en";
+    state.settings.language = next;
+    playSfx("confirm");
+    const curItem = getCurrentItem();
+    const newState = await bridge("saveSettings", { language: next });
+    applyHostState(newState, curItem ? curItem.id : null);
+    showToast(next === "en" ? "Switched to English UI" : "已切换为简体中文界面");
+  }
+
+  async function checkForUpdate(manual) {
+    const res = await bridge("checkUpdate");
+    const pill = document.getElementById("updatePill");
+    if (res && res.ok && res.hasUpdate) {
+      state.updateInfo = res;
+      if (pill) {
+        pill.textContent = `⬆ ${tr("updateAvail")} v${res.latestVersion}`;
+        pill.classList.remove("hidden");
+      }
+      if (manual) showToast(`发现新版本 v${res.latestVersion}，点击顶部绿色提示前往下载`);
+    } else if (manual) {
+      showToast(res && res.ok ? `当前已是最新版本 (v${res.currentVersion})` : "检查更新失败，请检查网络连接");
+    }
+  }
+
+  function manualCheckUpdate() {
+    showToast("正在检查 GitHub 最新版本...");
+    checkForUpdate(true);
+  }
+
+  function openUpdateRelease() {
+    const url = (state.updateInfo && state.updateInfo.url) || "https://github.com/kk-chill/EZ-Go-Gamer/releases";
+    bridge("openUrl", { url });
+  }
 
   // ===== Dynamic Trailer Video Engine (HLS.js + Feathered Backdrop) =====
   let _trailerTimer = null;
@@ -2197,8 +2463,8 @@
         const playBtn = document.createElement("button");
         playBtn.className = "btn-play" + (item.running ? " running" : "");
         playBtn.innerHTML = item.running
-          ? `<span class="pulse-dot"></span>正在运行`
-          : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>开始游戏`;
+          ? `<span class="pulse-dot"></span>${tr("running")}`
+          : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>${tr("play")}`;
         playBtn.onclick = () => launchSelectedGame(item);
         actions.appendChild(playBtn);
 
@@ -2527,7 +2793,9 @@
     document.getElementById("edArgs").value = item.launchArgs || "";
     document.getElementById("edCover").value = item.coverPath || "";
     document.getElementById("edBg").value = item.bgPath || "";
+    document.getElementById("edSteamAppId").value = item.steamAppId || "";
     document.getElementById("edBgm").value = item.bgmPath || "";
+    document.getElementById("btnFetchSteam").disabled = false;
     document.getElementById("btnDeleteCustom").style.display = item.isCustom ? "inline-flex" : "none";
     stopTrailer();
     document.getElementById("editModal").classList.add("open");
@@ -2547,7 +2815,9 @@
     document.getElementById("edArgs").value = "";
     document.getElementById("edCover").value = "";
     document.getElementById("edBg").value = "";
+    document.getElementById("edSteamAppId").value = "";
     document.getElementById("edBgm").value = "";
+    document.getElementById("btnFetchSteam").disabled = true;
     document.getElementById("btnDeleteCustom").style.display = "none";
     stopTrailer();
     document.getElementById("editModal").classList.add("open");
@@ -2576,6 +2846,7 @@
       launchArgs: document.getElementById("edArgs").value.trim(),
       coverPath: document.getElementById("edCover").value.trim(),
       bgPath: document.getElementById("edBg").value.trim(),
+      steamAppId: document.getElementById("edSteamAppId").value.trim(),
       bgmPath: document.getElementById("edBgm").value.trim()
     };
 
@@ -2605,16 +2876,76 @@
     showToast("已移除自定义游戏");
   }
 
+  async function fetchPosterByAppId() {
+    if (!state.editingGameId) {
+      showToast("请先保存游戏后再拉取海报");
+      return;
+    }
+    const appId = document.getElementById("edSteamAppId").value.trim();
+    if (!appId) {
+      showToast("请先输入 Steam AppID");
+      return;
+    }
+    const btn = document.getElementById("btnFetchSteam");
+    btn.disabled = true;
+    showToast("正在从 Steam 拉取高清海报与预告片...");
+    const res = await bridge("fetchByAppId", { id: state.editingGameId, steamAppId: appId });
+    btn.disabled = false;
+    if (res && res.ok) {
+      if (res.state) applyHostState(res.state, state.editingGameId);
+      playSfx("confirm");
+      showToast("海报与预告片拉取成功！");
+    } else {
+      showToast((res && res.error) || "拉取失败，请检查 AppID 或网络");
+    }
+  }
+
+  function renderExtraDirsList() {
+    const box = document.getElementById("extraDirList");
+    if (!box) return;
+    if (!state.editingExtraDirs || state.editingExtraDirs.length === 0) {
+      box.innerHTML = `<div style="font-size:12px;color:rgba(255,255,255,0.42);padding:6px 2px">暂无附加目录（点击右上角「+ 添加目录」可同时扫描其他磁盘里的游戏）</div>`;
+      return;
+    }
+    box.innerHTML = state.editingExtraDirs.map((d, i) => `
+      <div class="extra-dir-row">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d)}</span>
+        <button class="btn-sm danger" style="height:28px;padding:0 10px;font-size:12px" onclick="removeExtraLibraryDir(${i})">移除</button>
+      </div>
+    `).join("");
+  }
+
+  async function addExtraLibraryDir() {
+    const res = await bridge("pickFolder");
+    if (res && res.ok && res.path) {
+      if (!state.editingExtraDirs.includes(res.path)) {
+        state.editingExtraDirs.push(res.path);
+        renderExtraDirsList();
+      }
+    }
+  }
+
+  function removeExtraLibraryDir(idx) {
+    state.editingExtraDirs.splice(idx, 1);
+    renderExtraDirsList();
+  }
+
   function openSettingsModal() {
     closeModalsQuiet();
     stopTrailer();
     document.getElementById("setUserName").value = state.settings.userName || "";
+    document.getElementById("setTheme").value = state.settings.theme || "deep-blue";
+    document.getElementById("setLang").value = state.settings.language || "zh";
+    document.getElementById("setSort").value = state.settings.sortBy || "recent";
     document.getElementById("setLibraryDir").value = state.settings.libraryDir || "";
+    state.editingExtraDirs = (state.settings.extraLibraryDirs || []).slice();
+    renderExtraDirsList();
     document.getElementById("setSound").checked = !!state.settings.soundEnabled;
     document.getElementById("setBgm").checked = state.settings.bgmEnabled !== false;
     document.getElementById("setTrailer").checked = state.settings.trailerAutoplay !== false;
     document.getElementById("setFullscreen").checked = !!state.settings.startFullscreen;
     document.getElementById("setMinimize").checked = !!state.settings.minimizeOnLaunch;
+    document.getElementById("verTag").textContent = "v" + (state.appVersion || "1.2.0");
     document.getElementById("settingsModal").classList.add("open");
   }
 
@@ -2628,7 +2959,11 @@
   async function saveSettingsModal() {
     const payload = {
       userName: document.getElementById("setUserName").value.trim() || "Player",
+      theme: document.getElementById("setTheme").value,
+      language: document.getElementById("setLang").value,
+      sortBy: document.getElementById("setSort").value,
       libraryDir: document.getElementById("setLibraryDir").value.trim(),
+      extraLibraryDirs: state.editingExtraDirs.slice(),
       soundEnabled: document.getElementById("setSound").checked,
       bgmEnabled: document.getElementById("setBgm").checked,
       trailerAutoplay: document.getElementById("setTrailer").checked,
@@ -2839,7 +3174,9 @@
     state.allGames = data.games || [];
     state.sessions = data.sessions || state.sessions || [];
     if (typeof data.totalSnapshots === "number") state.totalSnapshots = data.totalSnapshots;
+    if (data.appVersion) state.appVersion = data.appVersion;
     state.settings = data.settings || state.settings;
+    applyThemeAndLang();
     renderAll(keepId);
     const btn = document.getElementById("btnBgmToggle");
     if (btn) btn.classList.toggle("active-on", !!(state.settings && state.settings.bgmEnabled));
@@ -3041,6 +3378,7 @@
 
     const data = await bridge("getState");
     applyHostState(data);
+    setTimeout(() => checkForUpdate(false), 3500);
   })();
 </script>
 </body>

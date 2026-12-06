@@ -270,6 +270,18 @@ namespace EZGoGamer
                         HandleBindSaveDir(reqId, payload);
                         break;
 
+                    case "fetchByAppId":
+                        HandleFetchByAppId(reqId, payload);
+                        break;
+
+                    case "checkUpdate":
+                        HandleCheckUpdate(reqId);
+                        break;
+
+                    case "openUrl":
+                        HandleOpenUrl(reqId, payload);
+                        break;
+
                     case "toggleFullscreen":
                         ToggleFullscreen();
                         Reply(reqId, new { fullscreen = _isFullscreen });
@@ -321,6 +333,7 @@ namespace EZGoGamer
                             : (!string.IsNullOrEmpty(g.detectedArtPath) ? GameScanner.BuildLocalFileUrl(g.detectedArtPath) : ""))),
                 g.coverPath,
                 g.bgPath,
+                g.steamAppId,
                 g.trailerUrl,
                 g.saveDir,
                 g.bgmPath,
@@ -346,6 +359,7 @@ namespace EZGoGamer
                 settings = _config.settings,
                 sessions = _config.sessions ?? new List<PlaySession>(),
                 totalSnapshots = SaveManager.CountAllSnapshots(),
+                appVersion = "1.2.0",
                 fullscreen = _isFullscreen
             };
         }
@@ -536,7 +550,6 @@ namespace EZGoGamer
                 }
             }
         }
-
         private void HandlePickFolder(string reqId)
         {
             using (FolderBrowserDialog dlg = new FolderBrowserDialog())
@@ -553,7 +566,6 @@ namespace EZGoGamer
                 }
             }
         }
-
         private void HandleSaveGameMeta(string reqId, Dictionary<string, object> payload)
         {
             string id = GetStr(payload, "id");
@@ -575,6 +587,7 @@ namespace EZGoGamer
             if (payload.ContainsKey("bgPath")) ov.bgPath = GetStr(payload, "bgPath");
             if (payload.ContainsKey("bgmPath")) ov.bgmPath = GetStr(payload, "bgmPath");
             if (payload.ContainsKey("saveDir")) ov.saveDir = GetStr(payload, "saveDir");
+            if (payload.ContainsKey("steamAppId")) ov.steamAppId = GetStr(payload, "steamAppId").Trim();
             if (payload.ContainsKey("favorite")) ov.favorite = Convert.ToBoolean(payload["favorite"]);
             if (payload.ContainsKey("hidden")) ov.hidden = Convert.ToBoolean(payload["hidden"]);
 
@@ -631,6 +644,9 @@ namespace EZGoGamer
             if (payload != null)
             {
                 if (payload.ContainsKey("userName")) _config.settings.userName = GetStr(payload, "userName");
+                if (payload.ContainsKey("theme")) _config.settings.theme = GetStr(payload, "theme");
+                if (payload.ContainsKey("language")) _config.settings.language = GetStr(payload, "language");
+                if (payload.ContainsKey("sortBy")) _config.settings.sortBy = GetStr(payload, "sortBy");
                 if (payload.ContainsKey("soundEnabled")) _config.settings.soundEnabled = Convert.ToBoolean(payload["soundEnabled"]);
                 if (payload.ContainsKey("bgmEnabled")) _config.settings.bgmEnabled = Convert.ToBoolean(payload["bgmEnabled"]);
                 if (payload.ContainsKey("trailerAutoplay")) _config.settings.trailerAutoplay = Convert.ToBoolean(payload["trailerAutoplay"]);
@@ -644,6 +660,17 @@ namespace EZGoGamer
                     {
                         _config.settings.libraryDir = dir;
                     }
+                }
+                if (payload.ContainsKey("extraLibraryDirs") && payload["extraLibraryDirs"] is System.Collections.IList)
+                {
+                    var list = new List<string>();
+                    foreach (object item in (System.Collections.IList)payload["extraLibraryDirs"])
+                    {
+                        string d = Convert.ToString(item ?? "").Trim();
+                        if (!string.IsNullOrEmpty(d) && Directory.Exists(d) && !list.Contains(d, StringComparer.OrdinalIgnoreCase))
+                            list.Add(d);
+                    }
+                    _config.settings.extraLibraryDirs = list;
                 }
             }
             GameScanner.SaveConfig(_config);
@@ -762,6 +789,142 @@ namespace EZGoGamer
                 {
                     Reply(reqId, new { ok = false, cancelled = true });
                 }
+            }
+        }
+
+        private void HandleFetchByAppId(string reqId, Dictionary<string, object> payload)
+        {
+            string id = GetStr(payload, "id");
+            string appId = GetStr(payload, "steamAppId").Trim();
+            if (string.IsNullOrEmpty(appId) || !appId.All(char.IsDigit))
+            {
+                Reply(reqId, new { ok = false, error = "请输入纯数字的 Steam AppID（例如 391540）" });
+                return;
+            }
+
+            SavedGameOverride ov = GetOrCreateOverride(id);
+            ov.steamAppId = appId;
+            GameScanner.SaveConfig(_config);
+
+            GameEntry game = _games.FirstOrDefault(g => g.id == id);
+            if (game == null)
+            {
+                Reply(reqId, new { ok = false, error = "找不到对应游戏" });
+                return;
+            }
+            game.steamAppId = appId;
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    PosterFetcher.FetchMissingPostersSync(new List<GameEntry> { game });
+                    PosterFetcher.AttachCachedPosters(game);
+                    if (!IsDisposed)
+                    {
+                        BeginInvoke((Action)(() =>
+                        {
+                            if (!IsDisposed)
+                            {
+                                bool gotArt = !string.IsNullOrEmpty(game.posterPath) || !string.IsNullOrEmpty(game.autoCoverPath);
+                                Reply(reqId, new
+                                {
+                                    ok = gotArt,
+                                    error = gotArt ? "" : "未能从 Steam 获取该 AppID 的海报，请检查网络或 AppID 是否正确",
+                                    state = BuildStatePayload()
+                                });
+                            }
+                        }));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    if (!IsDisposed)
+                    {
+                        BeginInvoke((Action)(() =>
+                        {
+                            if (!IsDisposed) Reply(reqId, new { ok = false, error = ex.Message });
+                        }));
+                    }
+                }
+            });
+        }
+
+        private void HandleCheckUpdate(string reqId)
+        {
+            const string currentVersion = "1.2.0";
+            Task.Run(() =>
+            {
+                try
+                {
+                    System.Net.ServicePointManager.SecurityProtocol =
+                        System.Net.SecurityProtocolType.Tls12 | System.Net.SecurityProtocolType.Tls11 | System.Net.SecurityProtocolType.Tls;
+                    var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(
+                        "https://api.github.com/repos/kk-chill/EZ-Go-Gamer/releases/latest");
+                    req.Timeout = 7000;
+                    req.UserAgent = "EZ-Go-Gamer/" + currentVersion;
+                    using (var resp = (System.Net.HttpWebResponse)req.GetResponse())
+                    using (var s = resp.GetResponseStream())
+                    using (var sr = new StreamReader(s, Encoding.UTF8))
+                    {
+                        string json = sr.ReadToEnd();
+                        var obj = _json.Deserialize<Dictionary<string, object>>(json);
+                        string tag = obj != null && obj.ContainsKey("tag_name") ? Convert.ToString(obj["tag_name"]) : "";
+                        string htmlUrl = obj != null && obj.ContainsKey("html_url") ? Convert.ToString(obj["html_url"]) : "https://github.com/kk-chill/EZ-Go-Gamer/releases";
+                        string cleanTag = tag.Trim().TrimStart('v', 'V');
+
+                        bool hasUpdate = false;
+                        try
+                        {
+                            Version latest = new Version(cleanTag);
+                            Version cur = new Version(currentVersion);
+                            hasUpdate = latest > cur;
+                        }
+                        catch { }
+
+                        if (!IsDisposed)
+                        {
+                            BeginInvoke((Action)(() =>
+                            {
+                                if (!IsDisposed)
+                                {
+                                    Reply(reqId, new
+                                    {
+                                        ok = true,
+                                        currentVersion = currentVersion,
+                                        latestVersion = string.IsNullOrEmpty(cleanTag) ? currentVersion : cleanTag,
+                                        hasUpdate = hasUpdate,
+                                        url = htmlUrl
+                                    });
+                                }
+                            }));
+                        }
+                    }
+                }
+                catch
+                {
+                    if (!IsDisposed)
+                    {
+                        BeginInvoke((Action)(() =>
+                        {
+                            if (!IsDisposed) Reply(reqId, new { ok = false, currentVersion = currentVersion });
+                        }));
+                    }
+                }
+            });
+        }
+
+        private void HandleOpenUrl(string reqId, Dictionary<string, object> payload)
+        {
+            string url = GetStr(payload, "url");
+            if (!string.IsNullOrEmpty(url) && (url.StartsWith("https://") || url.StartsWith("http://")))
+            {
+                Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+                Reply(reqId, new { ok = true });
+            }
+            else
+            {
+                Reply(reqId, new { ok = false });
             }
         }
 

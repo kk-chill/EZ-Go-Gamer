@@ -65,6 +65,7 @@ namespace EZGoGamer
         public string bgPath { get; set; }
         public string saveDir { get; set; }
         public string bgmPath { get; set; }
+        public string steamAppId { get; set; }
         public long playSeconds { get; set; }
         public int launchCount { get; set; }
         public string lastPlayed { get; set; }
@@ -84,7 +85,11 @@ namespace EZGoGamer
     public class LauncherSettings
     {
         public string libraryDir { get; set; }
+        public List<string> extraLibraryDirs { get; set; }
         public string userName { get; set; }
+        public string theme { get; set; }
+        public string language { get; set; }
+        public string sortBy { get; set; }
         public bool soundEnabled { get; set; }
         public bool bgmEnabled { get; set; }
         public bool trailerAutoplay { get; set; }
@@ -94,7 +99,11 @@ namespace EZGoGamer
 
         public LauncherSettings()
         {
+            extraLibraryDirs = new List<string>();
             userName = Environment.UserName;
+            theme = "deep-blue";
+            language = "zh";
+            sortBy = "recent";
             soundEnabled = true;
             bgmEnabled = true;
             trailerAutoplay = true;
@@ -226,6 +235,10 @@ namespace EZGoGamer
                     {
                         cfg = loaded;
                         if (cfg.settings == null) cfg.settings = new LauncherSettings();
+                        if (cfg.settings.extraLibraryDirs == null) cfg.settings.extraLibraryDirs = new List<string>();
+                        if (string.IsNullOrEmpty(cfg.settings.theme)) cfg.settings.theme = "deep-blue";
+                        if (string.IsNullOrEmpty(cfg.settings.language)) cfg.settings.language = "zh";
+                        if (string.IsNullOrEmpty(cfg.settings.sortBy)) cfg.settings.sortBy = "recent";
                         if (cfg.overrides == null) cfg.overrides = new Dictionary<string, SavedGameOverride>(StringComparer.OrdinalIgnoreCase);
                         if (cfg.sessions == null) cfg.sessions = new List<PlaySession>();
                     }
@@ -256,15 +269,36 @@ namespace EZGoGamer
         {
             List<GameEntry> results = new List<GameEntry>();
             string iconCache = GetIconCacheDir();
+            HashSet<string> seenFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            if (Directory.Exists(libraryDir))
+            List<string> dirsToScan = new List<string>();
+            if (!string.IsNullOrEmpty(libraryDir) && Directory.Exists(libraryDir))
+                dirsToScan.Add(libraryDir.TrimEnd('\\', '/'));
+
+            if (cfg != null && cfg.settings != null && cfg.settings.extraLibraryDirs != null)
             {
-                string[] subdirs = Directory.GetDirectories(libraryDir);
+                foreach (string extra in cfg.settings.extraLibraryDirs)
+                {
+                    if (!string.IsNullOrEmpty(extra) && Directory.Exists(extra))
+                    {
+                        string norm = extra.TrimEnd('\\', '/');
+                        if (!dirsToScan.Contains(norm, StringComparer.OrdinalIgnoreCase))
+                            dirsToScan.Add(norm);
+                    }
+                }
+            }
+
+            int paletteIdx = 0;
+            foreach (string rootDir in dirsToScan)
+            {
+                string[] subdirs;
+                try { subdirs = Directory.GetDirectories(rootDir); }
+                catch { continue; }
                 Array.Sort(subdirs, StringComparer.OrdinalIgnoreCase);
 
-                int paletteIdx = 0;
                 foreach (string dir in subdirs)
                 {
+                    if (!seenFolders.Add(dir)) continue;
                     string folderName = Path.GetFileName(dir);
                     if (string.IsNullOrEmpty(folderName)) continue;
                     if (folderName.StartsWith(".")) continue;
@@ -319,17 +353,32 @@ namespace EZGoGamer
                 }
             }
 
-            // Sort: favorites first, then recently played, then alphabetical
+            // Sort: favorites first, then by user-selected sort mode (recent / playtime / name)
+            string sortMode = (cfg != null && cfg.settings != null && !string.IsNullOrEmpty(cfg.settings.sortBy))
+                ? cfg.settings.sortBy
+                : "recent";
+
             results.Sort((a, b) =>
             {
                 if (a.favorite != b.favorite) return a.favorite ? -1 : 1;
-                bool aPlayed = !string.IsNullOrEmpty(a.lastPlayed);
-                bool bPlayed = !string.IsNullOrEmpty(b.lastPlayed);
-                if (aPlayed != bPlayed) return aPlayed ? -1 : 1;
-                if (aPlayed && bPlayed)
+
+                if (sortMode == "playtime")
                 {
-                    int cmp = string.CompareOrdinal(b.lastPlayed, a.lastPlayed);
-                    if (cmp != 0) return cmp;
+                    int pt = b.playSeconds.CompareTo(a.playSeconds);
+                    if (pt != 0) return pt;
+                    int lc = b.launchCount.CompareTo(a.launchCount);
+                    if (lc != 0) return lc;
+                }
+                else if (sortMode == "recent")
+                {
+                    bool aPlayed = !string.IsNullOrEmpty(a.lastPlayed);
+                    bool bPlayed = !string.IsNullOrEmpty(b.lastPlayed);
+                    if (aPlayed != bPlayed) return aPlayed ? -1 : 1;
+                    if (aPlayed && bPlayed)
+                    {
+                        int cmp = string.CompareOrdinal(b.lastPlayed, a.lastPlayed);
+                        if (cmp != 0) return cmp;
+                    }
                 }
                 return string.Compare(a.title, b.title, StringComparison.CurrentCultureIgnoreCase);
             });
@@ -539,6 +588,11 @@ namespace EZGoGamer
             if (ov.bgPath != null) entry.bgPath = ov.bgPath;
             if (!string.IsNullOrEmpty(ov.saveDir)) entry.saveDir = ov.saveDir;
             if (ov.bgmPath != null) entry.bgmPath = ov.bgmPath;
+            if (!string.IsNullOrEmpty(ov.steamAppId))
+            {
+                entry.steamAppId = ov.steamAppId;
+                PosterFetcher.AttachCachedPosters(entry);
+            }
             entry.playSeconds = ov.playSeconds;
             entry.launchCount = ov.launchCount;
             entry.lastPlayed = ov.lastPlayed ?? "";
