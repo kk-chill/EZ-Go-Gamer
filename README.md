@@ -1,126 +1,168 @@
 <p align="center">
-  <img src="assets/icon.png" width="128" height="128" alt="EZ-Go Gamer Icon" />
+  <img src="assets/icon.png" width="112" alt="EZ-Go Gamer" />
 </p>
-
 <h1 align="center">EZ-Go Gamer</h1>
-
 <p align="center">
-  <strong>一款极致轻巧的 Windows 主机风格便携本地游戏启动器 (~1.5 MB)</strong><br />
-  <em>A lightweight (~1.5 MB) portable console-style local PC game launcher for Windows.</em>
+  把散落在各个磁盘的本地游戏放进一个全屏游戏库，用键鼠或手柄直接启动。<br />
+  Browse and launch games across drives from one full-screen Windows library with a keyboard, mouse, or controller.
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1769aa" alt="Windows 10 / 11 x64" />
+  <img src="https://img.shields.io/badge/Portable%20ZIP-~500%20KB-16836a" alt="Portable ZIP ~500 KB" />
+  <img src="https://img.shields.io/badge/C%23-WinForms%20%2B%20WebView2-6950ad" alt="C# + WinForms + WebView2" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-485568" alt="MIT License" /></a>
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square&logo=windows" alt="Windows" />
-  <img src="https://img.shields.io/badge/Size-~1.5%20MB%20Portable-22c55e?style=flat-square" alt="Portable" />
-  <img src="https://img.shields.io/badge/Tech-C%23%20%2B%20WebView2-512BD4?style=flat-square" alt="C# + WebView2" />
-  <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="MIT License" />
-</p>
+## 界面预览 / Screenshots
 
----
+![主页与游戏选择栏 / Home and game carousel](assets/screenshot-home.png)
 
-## 📸 界面预览 / Screenshots
+![奖杯、游玩趋势与排行 / Trophies, playtime trends and rankings](assets/screenshot-trophies.png)
 
-<p align="center">
-  <img src="assets/screenshot-home.png" width="100%" alt="EZ-Go Gamer Home Screen" />
-</p>
+## 核心特性 / Highlights
 
-<p align="center">
-  <img src="assets/screenshot-trophies.png" width="100%" alt="EZ-Go Gamer Trophy & Playtime Stats" />
-</p>
+**约 500 KB 的便携 ZIP**，用 C#、WinForms 和 WebView2 构建，无需 Electron。解压后即可使用已有的系统运行时，配置与快照保存在当前用户的本地应用数据目录。
 
----
+The portable ZIP is about 500 KB. It uses the system WebView2 Runtime and ships without Electron. Settings and snapshots stay in your Windows user profile.
 
-## ✨ 核心特性 / Highlights
-
-- **极致轻巧绿色便携（~500 KB 压缩包）**：基于原生 C# (.NET Framework) 与 Windows 内置 Edge WebView2 引擎，不打包臃肿的 Electron 运行时，解压即用、绝不在后台释放隐藏 DLL。
-- **主机级沉浸主页 UI + 4 套主题 + 中英双语**：
-  - 横向圆角游戏瓷贴栏，选中自动放大与柔光描边，支持 **最近游玩 / 游玩时长 / 名称** 一键排序。
-  - **全屏最底层高清海报 + 四周边缘柔光虚化**，切换游戏平滑交叉淡入淡出。
-  - **动态官方预告片视频背景**：自动读取目录 `steam_appid.txt` 或按游戏名匹配 Steam 公开元数据（也支持在编辑窗口**手动输入 Steam AppID 一键拉取海报与预告片**），选中停留约 1.8 秒后在全屏羽化背景中静音预览官方预告片（按 `M` 开关声音）。
-  - 内置 **深海蓝 / 赛博极光紫 / 暗夜极简黑 / 赤焰红曜** 4 套视觉主题，支持顶部栏一键切换 **简体中文 / English**。
-- **多磁盘多目录扫描**：除主游戏目录外，可在设置中添加任意数量的附加游戏目录，统一聚合管理。
-- **自动检查 GitHub 新版本**：内置非侵入式版本更新检测，发现新 Release 时顶部显示绿色更新提示，一键直达下载页。
-- **键鼠 + 手柄全适配**：支持键盘方向键、鼠标滚轮以及 Xbox / 通用手柄直连操作。
-- **本地存档快照与一键回档**：自动识别常见本地存档目录（`PortableData` / `Saves` / `AppData\LocalLow` / `Local` / `Roaming`），支持自定义备注一键压缩备份、一键回档（回档前自动保护性备份防坏档）。
-- **游玩统计与本地奖杯墙**：自动记录游玩时长、启动次数、最近 7 天趋势图、最常玩排行与 8 枚本地成就奖杯。
-- **主机氛围背景音乐（BGM）**：内置柔和的 Web Audio 主机环境音景，并支持为每款游戏单独设置本地 `.mp3 / .wav / .ogg` 主题曲。
-- **高度可定制**：支持手动修改游戏名称/启动项/启动参数、更换本地高清封面与壁纸、收藏置顶、添加电脑任意位置的自定义游戏。
-
----
-
-## 🚀 快速使用 / Quick Start
-
-> 📖 **新手必看**：查看完整图文功能指南 → **[EZ-Go Gamer 完整使用教程 (docs/GUIDE.md)](docs/GUIDE.md)**（软件内也内置了 4 步交互式新手引导，随时按 `F1` 打开）
-
-1. 前往 **[Releases](https://github.com/kk-chill/EZ-Go-Gamer/releases)** 页面下载最新版的 `EZ-Go-Gamer-win-x64.zip`。
-2. 解压后运行 `EZ-Go-Gamer.exe`（可放在任意位置，然后在右上角「设置」中指定你的本地游戏总目录；也可直接解压到游戏目录中）。
-3. 启动后自动扫描全部子文件夹中的游戏、提取高清图标与海报！
-
-> **系统要求**：Windows 10 / 11 (64-bit)，系统自带 Microsoft Edge WebView2 Runtime（Win11 默认已预装）。
->
-> **安全说明**：本项目 100% 开源，Release 压缩包由 [GitHub Actions](.github/workflows/release.yml) 从公开源码自动编译并附带 `.sha256` 校验文件，内含的 3 个 WebView2 DLL 均保留微软官方数字签名。由于个人开源项目未使用商业付费代码签名证书，首次运行时 Windows SmartScreen 可能出现常规未知发布者提示，点击「更多信息 -> 仍要运行」即可，或按下方步骤自行从源码编译。
-
----
-
-## 🎮 快捷键与手柄操作 / Controls
-
-| 操作 | 键盘 | 手柄 |
+| 功能 / Feature | 使用体验 | What you can do |
 | --- | --- | --- |
-| 切换游戏瓷贴 | `←` / `→` 或 `A` / `D` 或 滚轮 | 十字键 / 左摇杆 |
-| 启动当前游戏 | `Enter` 或 `Space` | `A` / 确认键 |
-| 切换「游戏 / 媒体与工具」分区 | `Tab` | `LB` / `RB` |
-| 搜索游戏库 | `/` 或 `Ctrl + F` | `Y` |
-| 开关预告片声音 | `M` | — |
-| 刷新扫描目录 | `F5` | — |
-| 全屏 / 窗口切换 | `F11` | — |
-| 关闭弹窗 | `Esc` | `B` / 返回键 |
+| 游戏库 / Library | 扫描多个磁盘，也可单独添加启动程序。按标签筛选、收藏置顶，按最近游玩、时长或名称排序。 | Scan folders across drives or add individual games. Filter by tag, pin favorites and sort by recency, playtime or name. |
+| 预览 / Previews | 全屏海报边缘羽化，切换时淡入淡出。有片源时，选中约 1.8 秒后静音串流预告片。 | Browse full-screen artwork with feathered edges and crossfades. Available trailers stream muted after a 1.8-second pause. |
+| 个性化 / Appearance | 4 套主题，简体中文与英文切换。部分弹窗仍为中文。可为每款游戏指定封面、壁纸和 BGM。 | Choose from four themes and set artwork and music per game. English covers the main controls and tutorial. Some dialogs remain in Chinese. |
+| 存档 / Saves | 创建带备注的 ZIP 快照。回档前，启动器会尝试备份非空的存档目录。 | Label and restore local ZIP snapshots. The launcher attempts a safety backup before overwriting existing saves. |
+| 统计 / Activity | 查看启动次数、累计时长、近 7 天趋势、前 5 名与 8 枚本地奖杯。 | Track launches and playtime, review the past week, and see your top five games and eight local trophies. |
+| 更新 / Updates | 启动后自动检查 GitHub Releases，点击新版提示前往下载页。 | The launcher checks GitHub Releases on startup. Follow the prompt to download updates manually. |
 
----
+## 快速上手 / Quick start
 
-## 🛠️ 从源码编译 / Build from Source
+适用于 Windows 10/11 x64，需要 .NET Framework 和 WebView2 Runtime。<br />
+Requires Windows 10 or 11 x64, .NET Framework and the WebView2 Runtime.
 
-无需安装 Visual Studio 或额外的 .NET SDK，直接使用 Windows 自带工具一行命令即可编译出单文件 `.exe`：
+1. 在 [Releases](https://github.com/kk-chill/EZ-Go-Gamer/releases) 下载 `EZ-Go-Gamer-win-x64.zip` 和同版本的 `.zip.sha256` 文件。<br />
+   Download the ZIP and its matching checksum from the same release.
+2. 核对下方 SHA-256，完整解压，保留同目录的 3 个 DLL，运行 `EZ-Go-Gamer.exe`。<br />
+   Verify the checksum, extract all four files together and run the EXE.
+3. 打开齿轮设置，选择包含各游戏文件夹的父目录，点「保存并刷新」。选中游戏，按 `Enter`。<br />
+   Open Settings, choose the parent folder of your game folders, then click **保存并刷新** (Save and refresh). Select a game and press `Enter`.
+
+[完整操作手册 / User guide (中文)](docs/GUIDE.md) · `F1` 打开内置双语教程 / Open the bilingual walkthrough.
+
+### 功能对比 / Automatic vs. manual setup
+
+| 场景 / Task | 自动 / Automatic | 手动 / Manual |
+| --- | --- | --- |
+| 收录 / Add games | 每个符合条件的一级子目录选一个主程序 / One launcher per eligible subfolder | `/` →「+ 添加本地游戏」 / Pick an individual file |
+| 素材 / Artwork | 读取 `steam_appid.txt` 或搜索 Steam 商店 / Read the local ID or search the store | 在 `•••` 中填 AppID 或选本地图片 / Enter an AppID or choose local art |
+| 存档 / Save location | 检查常用目录并按名称匹配 / Check common folders and match names | 「存档快照管理」→「手动指定」 / Bind the exact save folder |
+
+## 操作对照 / Controls
+
+| 操作 / Action | 键鼠 / Keyboard & mouse | 手柄 / Gamepad |
+| --- | --- | --- |
+| 选择 / Select | `←` `→`、`A` `D`、滚轮或点击 / Wheel or click | 十字键左右或左摇杆水平移动 / D-pad or left stick, left/right |
+| 启动或打开 / Launch or open | `Enter`、`Space`、点击已选项 / Click selected tile | `A` / `✕` |
+| 分区 / Tabs | `Tab` 切换 / Toggle | `LB` / `L1` → 游戏 Games · `RB` / `R1` → 媒体与工具 Media & Tools |
+| 搜索 / Search | `/`、`Ctrl+F` | `Y` / `△` |
+| 设置 / Settings | 齿轮或头像 / Gear or avatar | `Start` / `Options` |
+| 关闭弹窗 / Dismiss dialog | `Esc` | `B` / `○` |
+| 预告片静音 / Toggle trailer audio | `M` | — |
+| 教程 / Tutorial | `F1` | — |
+| 重新扫描 / Rescan | `F5` | — |
+| 全屏切换 / Toggle fullscreen | `F11` | — |
+
+手柄主要用于主页导航，弹窗内的输入与编辑请用键鼠。<br />
+Use the controller on the home screen and a keyboard or mouse to edit fields in dialogs.
+
+## 架构 / Architecture
+
+```mermaid
+flowchart TD
+    UI["ui.html · WebView2"] <-->|JSON| Host["LauncherForm · WinForms"]
+    Host --> Scan["GameScanner"]
+    Scan --> Icons["IconExtractor"]
+    Scan <--> Config["config.json"]
+    Host --> Art["PosterFetcher"]
+    Art --> Store["Steam Store"]
+    Art --> Cache["posters · Images and trailer URLs"]
+    UI --> Stream["HLS / MP4 stream"]
+    Host --> Saves["SaveManager"]
+    Saves <--> Files["Save folders and ZIP snapshots"]
+    Host --> Game["Game process"]
+    Host --> Updates["GitHub Releases API"]
+```
+
+## 从源码编译 / Build from source
+
+在 Windows x64 上，从仓库根目录运行 [构建脚本](scripts/build.ps1)。脚本使用 .NET Framework 4.x 的 64 位 `csc.exe`。缺少缓存时会下载 WebView2 SDK `1.0.4370.26` 和 hls.js `1.5.17`。
+
+Run this from the repository root on Windows x64 with the 64-bit .NET Framework 4.x compiler available. The script downloads missing dependencies into `.build_cache/`.
 
 ```powershell
-git clone https://github.com/kk-chill/EZ-Go-Gamer.git
-cd EZ-Go-Gamer
 powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
 
-编译产物位于 `dist\EZ-Go-Gamer\` 及 `dist\EZ-Go-Gamer-win-x64.zip`。
+> **注意 / Caution**<br />
+> 脚本会递归删除并重建输出目录，包括用 `-OutDir` 指定的目录。请使用专用空目录。<br />
+> The script deletes and recreates the output directory, including a custom `-OutDir`. Use a dedicated build folder.
 
----
+| 默认输出 / Default output | 内容 / Contents |
+| --- | --- |
+| `dist\EZ-Go-Gamer\` | `EZ-Go-Gamer.exe` 与 3 个 WebView2 DLL / EXE and three companion DLLs |
+| `dist\EZ-Go-Gamer-win-x64.zip` | 便携包 / Portable archive |
+| `dist\EZ-Go-Gamer-win-x64.zip.sha256` | ZIP 校验值 / Archive checksum |
 
-## 📁 项目结构 / Project Structure
+[发布工作流](.github/workflows/release.yml) 支持手动触发和推送 `v*` 标签。仅在 `refs/tags/v` 开头的引用上发布 Release。<br />
+The workflow uploads both artifacts on manual runs and `v*` tag pushes. It publishes a release only for matching tag refs.
+
+### 项目结构 / Repository layout
 
 ```text
 EZ-Go-Gamer/
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.md
+│   │   └── feature_request.md
+│   ├── pull_request_template.md
+│   └── workflows/release.yml
 ├── assets/
-│   ├── icon.png             # README 展示图标
-│   └── app.ico              # Windows 多分辨率程序图标
-├── scripts/
-│   └── build.ps1            # 一键拉取依赖、编译便携包并生成 SHA256
+│   ├── app.ico
+│   ├── icon.png
+│   ├── screenshot-home.png
+│   └── screenshot-trophies.png
+├── docs/GUIDE.md
+├── scripts/build.ps1
 ├── src/
-│   ├── AssemblyInfo.cs      # Windows 程序集版本与元数据信息
-│   ├── app.manifest         # Win10/11 DPI 感知与 asInvoker 权限清单
-│   ├── Program.cs           # 标准 WinForms 入口
-│   ├── LauncherForm.cs      # WinForms + WebView2 宿主与 JS 桥接
-│   ├── GameScanner.cs       # 智能游戏目录扫描与配置持久化
-│   ├── PosterFetcher.cs     # Steam 公开元数据海报与预告片缓存
-│   ├── SaveManager.cs       # 本地存档检测、快照打包与回档管理
-│   ├── IconExtractor.cs     # Windows Shell 高清 Jumbo 图标提取
-│   └── ui.html              # 主机风格前端界面（CSS/JS/WebAudio）
-├── .github/workflows/
-│   └── release.yml          # GitHub Actions 自动编译与发版
-├── LICENSE                  # MIT 开源协议
+│   ├── app.manifest
+│   ├── AssemblyInfo.cs
+│   ├── Program.cs
+│   ├── LauncherForm.cs
+│   ├── GameScanner.cs
+│   ├── IconExtractor.cs
+│   ├── PosterFetcher.cs
+│   ├── SaveManager.cs
+│   └── ui.html
+├── .gitattributes
+├── .gitignore
+├── LICENSE
 └── README.md
 ```
 
----
+## 下载校验 SmartScreen SHA-256
 
-## 📄 开源协议与免责声明 / License & Disclaimer
+在下载目录打开 PowerShell，比较第一行命令输出的哈希与第二行显示的首段字符，忽略大小写。<br />
+Run both commands in the download folder. Compare the hash with the first field in the checksum file, ignoring case.
 
-本项目基于 **[MIT License](LICENSE)** 开源。
+```powershell
+(Get-FileHash .\EZ-Go-Gamer-win-x64.zip -Algorithm SHA256).Hash
+Get-Content .\EZ-Go-Gamer-win-x64.zip.sha256
+```
 
-- 本项目为个人独立开发的本地 PC 游戏启动器工具，不包含、亦不分发任何受版权保护的游戏文件、海报图片或商业素材。
-- 界面布局仅为主机大屏交互风格的通用设计实现，与 Sony Interactive Entertainment、Valve Corporation 或任何游戏发行商无官方关联。
+构建脚本没有为启动器签名，SmartScreen 可能提示未知发布者。校验值只能核对文件完整性。来源不明或哈希不一致时，请勿运行。<br />
+The build script does not sign the launcher, so SmartScreen may flag an unknown publisher. A matching hash checks file integrity only. Do not run a file from an untrusted source or one with a mismatched hash.
+
+## 许可与声明 / License & disclaimer
+
+[MIT License](LICENSE) © 2026 EZ-Go Gamer Contributors。项目独立开发，便携包不含游戏。请仅使用有权使用的游戏与素材，第三方内容的权利归各自权利人所有。
+
+EZ-Go Gamer is an independent project distributed under the MIT License. No games are bundled. Use only games and media you have permission to use. Third-party content belongs to its respective owners.
